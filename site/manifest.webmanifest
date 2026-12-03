@@ -1,0 +1,21 @@
+{
+  "name": "CAPITALIA",
+  "short_name": "CAPITALIA",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1F35C9",
+  "theme_color": "#1F35C9",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
