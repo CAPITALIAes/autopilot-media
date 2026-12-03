@@ -103,6 +103,14 @@ const nlBlock = (r, id = "nl") => `
 <label class="consent"><input type="checkbox"><span>Acepto recibir la newsletter semanal y la <a href="${r}privacidad.html">política de privacidad</a>. Puedo darme de baja cuando quiera.</span></label>
 <p class="msg" role="status"></p>`;
 
+const TOOLS = [["compuesto", "Interés compuesto", "Cuánto puede crecer tu ahorro con aportaciones periódicas y el paso del tiempo."], ["inflacion", "Inflación", "Lo que pierde tu dinero parado: poder de compra año a año."], ["hipoteca", "Hipoteca", "Cuota mensual, intereses totales y cuadro de amortización."], ["emergencia", "Fondo de emergencia", "Tu colchón ideal según tus gastos y cuánto tardarás en reunirlo."], ["presupuesto", "Presupuesto 50/30/20", "Reparte tu sueldo en necesidades, deseos y ahorro."], ["deuda", "Salir de deudas", "Cuánto tardas en liquidar una deuda y lo que te cuesta en intereses."]];
+const carousel = (r, mode) => {
+  const pre = mode === "home" ? "herramientas.html" : "";
+  return `<div class="cr" data-cr="${mode}">
+  <div class="cr-stage">${TOOLS.map(([id, h], i) => `<a class="cr-it" href="${pre}#${id}" data-i="${i}" data-id="${id}"><span class="cr-fl"><img src="${r}assets/r/${id}.webp" alt="Gráfico 3D: ${h}" width="900" height="900" ${i < 3 ? "" : 'loading="lazy" '}decoding="async" draggable="false"></span><span class="cr-sh" aria-hidden="true"></span><span class="cr-name">${h}</span></a>`).join("")}</div>
+  <div class="cr-ui"><button class="sel-arrow" data-dir="-1" aria-label="Simulador anterior">←</button><div class="cr-info" aria-live="polite"><span class="cr-n">01 / 06</span><p class="cr-d">${TOOLS[0][2]}</p><a class="btn${mode === "home" ? " light" : ""} cr-go" href="${pre}#${TOOLS[0][0]}">Abrir el simulador <span class="ar">${mode === "home" ? "→" : "↓"}</span></a></div><button class="sel-arrow" data-dir="1" aria-label="Simulador siguiente">→</button></div>
+</div>`;
+};
 const write = (p, s) => { const f = join(OUT, p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s); };
 
 /* ================= HOME ================= */
@@ -181,7 +189,7 @@ function home() {
 <section class="infl" id="inflacion" aria-label="El efecto de la inflación">
   <div class="infl-pin">
     <div class="infl-txt"><p class="eyebrow">Inflación</p><h2 class="d-l">Tus 100 €<br>se <span class="serif">encogen</span></h2><p class="lead muted">Con una inflación del 3 % anual, esto es lo que compran 100 € guardados en un cajón con el paso de los años.</p></div>
-    <div class="infl-viz"><canvas id="if-cv" aria-hidden="true"></canvas><div class="infl-coin"><span id="if-v">100 €</span><small id="if-y">Hoy</small></div></div>
+    <div class="infl-viz"><img class="infl-img" src="assets/r/o-coin.webp" alt="" width="900" height="900" decoding="async"><div class="infl-coin"><span id="if-v">100 €</span><small id="if-y">Hoy</small></div></div>
     <div class="infl-scale" aria-hidden="true"><span>Hoy</span><span>10 años</span><span>20 años</span><span>30 años</span></div>
   </div>
 </section>
@@ -199,10 +207,7 @@ function home() {
 <section class="band on-cobalt" id="herramientas">
   <div class="wrap">
     <div class="sec-head"><div><p class="eyebrow">Herramientas</p><h2 class="d-l" data-lines>Haz tus<br>propias cuentas</h2></div><a class="btn light" href="herramientas.html">Todas las herramientas <span class="ar">→</span></a></div>
-    <div class="home-sel"><canvas id="hsel" aria-hidden="true"></canvas>
-      <div class="hs-ui"><button class="sel-arrow" data-dir="-1" aria-label="Anterior">←</button><div class="hs-info" aria-live="polite"><h3 class="d-m" id="hs-t">${tools[0][1]}</h3><p id="hs-d">${tools[0][2]}</p><a class="btn light" id="hs-a" href="herramientas.html#${tools[0][0]}">Abrir el simulador <span class="ar">→</span></a></div><button class="sel-arrow" data-dir="1" aria-label="Siguiente">→</button></div>
-      <ul class="hs-list">${tools.map(([id, h]) => `<li><a href="herramientas.html#${id}">${h}</a></li>`).join("")}</ul>
-    </div>
+    ${carousel(r, "home")}
   </div>
 </section>
 
@@ -236,12 +241,14 @@ function home() {
   </div>
 </section>
 </main>`;
-  write("index.html", html + body + foot(r, `<script type="module" src="assets/home.js"></script>`));
+  write("index.html", html + body + foot(r, `<script src="assets/carousel.js" defer></script><script type="module" src="assets/home.js"></script>`));
 }
 
 /* ================= INTERIOR PAGES ================= */
+let OBJ_ROOT = "";
+const OBJ = { pie: "presupuesto", shield: "o-safe", bars: "compuesto", stairs: "compuesto", wave: "o-tag", tag: "o-tag", grid: "o-chain", house: "o-house", eye: "o-hook", spiral: "o-coin", coin: "o-coin", rings: "o-coin" };
 function phero(eyebrow, title, lead, art = "spiral", seed = 5, crumbs = "", obj = "") {
-  return `<section class="phero${obj ? " has3d" : ""}" data-hero><canvas class="bg" data-art="${art}" data-seed="${seed}" aria-hidden="true"></canvas>${obj ? `<div class="p3d" aria-hidden="true"><canvas data-3d="${obj}"></canvas></div>` : ""}<div class="wrap">${crumbs}<p class="eyebrow">${eyebrow}</p><h1 class="d-xl" data-lines data-delay="350">${title}</h1>${lead ? `<p class="lead rv" data-d=".4">${lead}</p>` : ""}</div></section>`;
+  return `<section class="phero${obj ? " has3d" : ""}" data-hero><canvas class="bg" data-art="${art}" data-seed="${seed}" aria-hidden="true"></canvas>${obj ? `<div class="p3d" aria-hidden="true"><img src="${OBJ_ROOT}assets/r/${OBJ[obj] || obj}.webp" alt="" width="900" height="900" decoding="async"></div>` : ""}<div class="wrap">${crumbs}<p class="eyebrow">${eyebrow}</p><h1 class="d-xl" data-lines data-delay="350">${title}</h1>${lead ? `<p class="lead rv" data-d=".4">${lead}</p>` : ""}</div></section>`;
 }
 
 function academia() {
@@ -252,9 +259,10 @@ function academia() {
 <section class="band"><div class="wrap">
   <div class="filters" role="group" aria-label="Filtrar por bloque">${cats.map((c, i) => `<button class="chip${i ? "" : " on"}" data-f="${c}" aria-pressed="${i ? "false" : "true"}">${c}</button>`).join("")}</div>
   <div class="grid g3" id="lgrid">${LESSONS.map((l, i) => `<a class="tile rv" data-cat="${l.cat}" data-d="${(i % 3) * .08}" href="academia/${l.slug}.html"><div class="art"><canvas data-art="${l.art}" data-seed="${i + 11}" aria-hidden="true"></canvas></div><span class="tag">${l.cat} · ${l.min} min</span><h3>${esc(l.title)}</h3><p>${esc(l.desc)}</p><span class="go">Leer <b>→</b></span></a>`).join("")}</div>
-</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));window.ScrollTrigger&&ScrollTrigger.refresh()}))})</script><script type="module" src="assets/p3d.js"></script>`));
+</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));window.ScrollTrigger&&ScrollTrigger.refresh()}))})</script>`));
 
   LESSONS.forEach((l, i) => {
+    OBJ_ROOT = "../";
     const path = `academia/${l.slug}.html`;
     const { r, html } = head({ path, type: "article", title: `${l.seo} | CAPITALIA`, desc: l.desc,
       extra: ld({ "@context": "https://schema.org", "@graph": [
@@ -276,8 +284,9 @@ function academia() {
 </div></section>
 <section class="band nl" style="padding-block:90px"><div class="wrap" style="max-width:820px"><h2 class="d-l" style="margin-bottom:20px">Una idea financiera cada lunes</h2>${nlBlock(r, "nl-" + i)}</div></section>
 </main>`;
-    write(path, html + body + foot(r, `<script type="module" src="../assets/p3d.js"></script>`));
+    write(path, html + body + foot(r));
   });
+  OBJ_ROOT = "";
 }
 
 function herramientas() {
@@ -292,8 +301,7 @@ function herramientas() {
   const body = `<main id="main">
 <section class="sel3d on-dark" aria-label="Elige un simulador">
   <div class="sel-copy"><p class="eyebrow">Herramientas</p><h1 class="d-xl" data-lines data-delay="350">Elige tu<br><span class="serif">simulador</span></h1><p class="lead muted">Seis calculadoras con fórmulas estándar y supuestos a la vista. Gira el carrusel o elige abajo. Tus datos no salen de tu navegador.</p></div>
-  <div class="sel-stage"><canvas id="sel-cv" aria-hidden="true"></canvas></div>
-  <div class="sel-ui"><button class="sel-arrow" data-dir="-1" aria-label="Simulador anterior">←</button><div class="sel-info" aria-live="polite"><span id="sel-n">01 / 06</span><h2 class="d-m" id="sel-t">Interés compuesto</h2><p id="sel-d"></p><a class="btn" href="#calc">Abrir simulador <span class="ar">↓</span></a></div><button class="sel-arrow" data-dir="1" aria-label="Simulador siguiente">→</button></div>
+  <div class="sel-stage">${carousel(r, "tools")}</div>
 </section>
 <div id="calc"></div>
 <nav class="tool-nav" aria-label="Calculadoras"><a href="#compuesto">Interés compuesto</a><a href="#inflacion">Inflación</a><a href="#hipoteca">Hipoteca</a><a href="#emergencia">Fondo de emergencia</a><a href="#presupuesto">Presupuesto</a><a href="#deuda">Deudas</a></nav>
@@ -322,7 +330,7 @@ ${T("deuda", "Calculadora 6", "Salir de deudas", "Calcula cuántos meses tardar�
   `<div class="big-out"><span>Tiempo hasta liquidarla</span><b id="d-res"></b><div class="kv"><span>Intereses totales <b id="d-int"></b></span><span>Total pagado <b id="d-tot"></b></span></div></div><div class="chart chart3d" id="d-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div>`,
   "Cálculo con interés mensual constante sobre el saldo pendiente. Si la cuota no cubre los intereses, la deuda nunca baja: es la trampa de las tarjetas revolving.")}
 </main>`;
-  write("herramientas.html", html + body + foot(r, `<script src="assets/tools.js" defer></script><script type="module" src="assets/tools3d.js"></script>`));
+  write("herramientas.html", html + body + foot(r, `<script src="assets/tools.js" defer></script><script src="assets/carousel.js" defer></script><script type="module" src="assets/tools3d.js"></script>`));
 }
 
 function glosario() {
@@ -336,7 +344,7 @@ function glosario() {
   <div class="gl-tools"><label class="sr" for="gq">Buscar término</label><input class="inp" id="gq" type="search" placeholder="Buscar: TAE, Euríbor, inflación…" autocomplete="off"><nav class="az" aria-label="Letras">${letters.map(l => `<a href="#l-${l}">${l}</a>`).join("")}</nav></div>
   <p class="muted" id="gcount" role="status"></p>
   <div class="gl-list">${letters.map(L => `<div class="gl-sec" id="l-${L}"><h2 class="d-l">${L}</h2><dl>${GLOSSARY.filter(([t]) => L0(t) === L).map(([t, d]) => `<div class="gl-it" id="${slug(t)}"><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl></div>`).join("")}</div>
-</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("gq"),it=[...document.querySelectorAll(".gl-it")],secs=[...document.querySelectorAll(".gl-sec")],c=document.getElementById("gcount");const n=s=>s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");q.addEventListener("input",()=>{const v=n(q.value.trim());let k=0;it.forEach(e=>{const m=!v||n(e.textContent).includes(v);e.hidden=!m;if(m)k++});secs.forEach(s=>s.hidden=![...s.querySelectorAll(".gl-it")].some(e=>!e.hidden));c.textContent=v?k+" resultado"+(k===1?"":"s"):"";window.ScrollTrigger&&ScrollTrigger.refresh()})})</script><script type="module" src="assets/p3d.js"></script>`));
+</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("gq"),it=[...document.querySelectorAll(".gl-it")],secs=[...document.querySelectorAll(".gl-sec")],c=document.getElementById("gcount");const n=s=>s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");q.addEventListener("input",()=>{const v=n(q.value.trim());let k=0;it.forEach(e=>{const m=!v||n(e.textContent).includes(v);e.hidden=!m;if(m)k++});secs.forEach(s=>s.hidden=![...s.querySelectorAll(".gl-it")].some(e=>!e.hidden));c.textContent=v?k+" resultado"+(k===1?"":"s"):"";window.ScrollTrigger&&ScrollTrigger.refresh()})})</script>`));
 }
 
 function newsletter() {
@@ -347,7 +355,7 @@ function newsletter() {
   <article class="letter" aria-label="Última edición"><small id="ed-date">La Carta · Edición nº 1</small><h3 class="d-m" id="ed-title">Paga primero a tu yo del futuro</h3><p id="ed-body">Programa una transferencia automática a tu cuenta de ahorro el mismo día que cobras. Lo que no ves, no lo gastas.</p><ul id="ed-list"><li><b>Concepto:</b> el ahorro automático</li><li><b>Cifra:</b> 3 a 6 meses de gastos, el colchón de referencia</li><li><b>Hábito:</b> revisa hoy tus suscripciones</li></ul><span class="stamp">C</span></article>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap"><p class="eyebrow">Archivo</p><h2 class="d-l" style="margin-bottom:30px">Ediciones anteriores</h2><div class="archive acc" id="archive"><p class="muted">Cargando…</p></div></div></section>
-</main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const A=document.getElementById("archive");fetch("data/ediciones.json",{cache:"no-store"}).then(r=>r.json()).then(eds=>{eds.sort((a,b)=>b.numero-a.numero);A.textContent="";if(!eds.length){A.textContent="Pronto publicaremos aquí las ediciones.";return}const t=(id,txt)=>{document.getElementById(id).textContent=txt};const L=eds[0];t("ed-date","La Carta · Edición nº "+L.numero+" · "+L.fecha);t("ed-title",L.titulo);t("ed-body",L.resumen);const ul=document.getElementById("ed-list");ul.textContent="";(L.puntos||[]).forEach(p=>{const li=document.createElement("li");li.textContent=p;ul.appendChild(li)});eds.forEach(e=>{const d=document.createElement("details");const s=document.createElement("summary");s.textContent="Nº "+e.numero+" · "+e.titulo+" · "+e.fecha;d.appendChild(s);String(e.cuerpo||e.resumen||"").split(/\\n\\n+/).forEach(par=>{const p=document.createElement("p");p.textContent=par;d.appendChild(p)});A.appendChild(d)})}).catch(()=>{A.textContent="No se ha podido cargar el archivo."})})</script><script type="module" src="assets/p3d.js"></script>`));
+</main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const A=document.getElementById("archive");fetch("data/ediciones.json",{cache:"no-store"}).then(r=>r.json()).then(eds=>{eds.sort((a,b)=>b.numero-a.numero);A.textContent="";if(!eds.length){A.textContent="Pronto publicaremos aquí las ediciones.";return}const t=(id,txt)=>{document.getElementById(id).textContent=txt};const L=eds[0];t("ed-date","La Carta · Edición nº "+L.numero+" · "+L.fecha);t("ed-title",L.titulo);t("ed-body",L.resumen);const ul=document.getElementById("ed-list");ul.textContent="";(L.puntos||[]).forEach(p=>{const li=document.createElement("li");li.textContent=p;ul.appendChild(li)});eds.forEach(e=>{const d=document.createElement("details");const s=document.createElement("summary");s.textContent="Nº "+e.numero+" · "+e.titulo+" · "+e.fecha;d.appendChild(s);String(e.cuerpo||e.resumen||"").split(/\\n\\n+/).forEach(par=>{const p=document.createElement("p");p.textContent=par;d.appendChild(p)});A.appendChild(d)})}).catch(()=>{A.textContent="No se ha podido cargar el archivo."})})</script>`));
 }
 
 function sobre() {
@@ -357,7 +365,7 @@ function sobre() {
 <section class="band"><div class="wrap"><p class="mani" id="mani">Creemos que entender el dinero no debería depender de tener un amigo banquero. Por eso explicamos las finanzas personales con la misma calma con la que se explica una receta: ingredientes, pasos y errores habituales.</p></div></section>
 <section class="band on-dark"><div class="wrap"><p class="eyebrow">Principios</p><h2 class="d-l" style="margin-bottom:50px">Cómo trabajamos</h2><div class="grid g4">${P.map(([h, p], i) => `<div class="princ rv" data-d="${i * .08}"><span class="pn-n">${i + 1}</span><h3 class="d-s">${h}</h3><p class="muted">${p}</p></div>`).join("")}</div></div></section>
 <section class="band"><div class="wrap two-col"><div><p class="eyebrow">Síguenos</p><h2 class="d-l">Píldoras cada semana</h2></div><div class="soc-big"><a href="${SOC.ig}" rel="me noopener">Instagram <span>@capitalia.es →</span></a><a href="${SOC.tt}" rel="me noopener">TikTok <span>@capitalia02 →</span></a><a href="${SOC.yt}" rel="me noopener">YouTube <span>CAPITALIA →</span></a></div></div></section>
-</main>` + foot(r, `<script type="module" src="assets/p3d.js"></script>`));
+</main>` + foot(r, ``));
 }
 
 function enlaces() {

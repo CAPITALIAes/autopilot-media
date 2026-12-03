@@ -77,6 +77,19 @@ if(G&&ST&&!RM){
   $$("[data-count]").forEach(el=>el.textContent=(+el.dataset.count).toLocaleString("es-ES"));
 }
 
+/* ---------- transiciones entre secciones: cada bloque entra como una lámina que se despliega ---------- */
+if(G&&ST&&!RM){
+  const secs=$$("main > section, main > .art-layout, main > .tool, body > footer.foot").filter(el=>el.offsetHeight>120);
+  secs.forEach((el,i)=>{
+    if(i===0)return;
+    el.classList.add("tr-sec");
+    G.fromTo(el,{clipPath:"inset(7% 4% 0% 4% round 56px)"},{clipPath:"inset(0% 0% 0% 0% round 0px)",ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"top 30%",scrub:.6}});
+    const prev=secs[i-1];if(!prev||prev.querySelector(".stage,.route-pin,.infl-pin"))return;
+    const inner=prev.querySelector(":scope > .wrap, :scope > .wrap-in, :scope > .lk-in")||null;
+    if(inner)G.to(inner,{yPercent:-6,opacity:.35,scale:.97,ease:"none",scrollTrigger:{trigger:el,start:"top 85%",end:"top 10%",scrub:.6}});
+  });
+}
+
 /* ---------- marquee (reacts to scroll velocity) ---------- */
 $$(".marq .tr").forEach(tr=>{
   tr.innerHTML+=tr.innerHTML;let x=0,v=0,last=scrollY;const dir=tr.dataset.dir==="r"?1:-1;

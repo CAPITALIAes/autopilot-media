@@ -1,0 +1,62 @@
+/* CAPITALIA — selector de simuladores: carrusel 3D con renders de Blender flotando */
+(() => {
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("[data-cr]").forEach(cr => {
+  const mode = cr.dataset.cr, items = [...cr.querySelectorAll(".cr-it")], N = items.length;
+  const stage = cr.querySelector(".cr-stage"), nEl = cr.querySelector(".cr-n"), dEl = cr.querySelector(".cr-d"), go = cr.querySelector(".cr-go");
+  const DESC = { compuesto: "Cuánto puede crecer tu ahorro con aportaciones periódicas y el paso del tiempo.", inflacion: "Lo que pierde tu dinero parado: poder de compra año a año.", hipoteca: "Cuota mensual, intereses totales y cuadro de amortización.", emergencia: "Tu colchón ideal según tus gastos y cuánto tardarás en reunirlo.", presupuesto: "Reparte tu sueldo en necesidades, deseos y ahorro.", deuda: "Cuánto tardas en liquidar una deuda y lo que te cuesta en intereses." };
+  let idx = 0, pos = 0, vel = 0, drag = null, moved = 0;
+  const step = Math.PI * 2 / N;
+  function info() {
+    const it = items[idx], id = it.dataset.id;
+    nEl.textContent = String(idx + 1).padStart(2, "0") + " / " + String(N).padStart(2, "0");
+    dEl.textContent = DESC[id] || ""; go.href = it.getAttribute("href");
+    items.forEach((x, i) => { x.classList.toggle("on", i === idx); x.setAttribute("aria-current", i === idx ? "true" : "false"); x.tabIndex = i === idx ? 0 : -1; });
+  }
+  function select(i, user) {
+    idx = ((i % N) + N) % N; info();
+    if (user && mode === "tools" && window.CAPshow) CAPshow(items[idx].dataset.id, { from: "car" });
+  }
+  function layout() {
+    const W = stage.clientWidth, R = Math.min(W * .36, 460);
+    items.forEach((el, i) => {
+      let a = (i - pos) * step; a = Math.atan2(Math.sin(a), Math.cos(a));
+      const z = Math.cos(a), x = Math.sin(a) * R, depth = (z + 1) / 2;
+      const s = .42 + depth * .58;
+      el.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), -50%, 0) scale(${s.toFixed(3)})`;
+      el.style.zIndex = String(Math.round(depth * 100));
+      el.style.opacity = (.25 + depth * .75).toFixed(2);
+      el.style.filter = depth < .9 ? `blur(${((1 - depth) * 3).toFixed(1)}px) saturate(${(.5 + depth * .5).toFixed(2)})` : "none";
+      el.style.setProperty("--tilt", (Math.sin(a) * -18).toFixed(1) + "deg");
+    });
+  }
+  let last = performance.now();
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!drag) {
+      let target = idx; let d = target - pos; d -= Math.round(d / N) * N;
+      pos += d * (RM ? 1 : 1 - Math.pow(.002, dt));
+    }
+    layout();
+  }
+  /* interacción */
+  stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, p: pos }; moved = 0; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx)); pos = drag.p - dx / (stage.clientWidth * .45) * 1; });
+  stage.addEventListener("pointerup", e => { if (!drag) return; drag = null; if (moved > 6) { select(Math.round(pos), true); } });
+  stage.addEventListener("pointercancel", () => { drag = null; select(Math.round(pos), false); });
+  items.forEach((el, i) => el.addEventListener("click", e => {
+    if (moved > 6) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (i !== idx) { e.preventDefault(); e.stopImmediatePropagation(); select(i, true); return; }
+    if (mode === "tools") { e.preventDefault(); e.stopImmediatePropagation(); if (window.CAPshow) CAPshow(el.dataset.id, { from: "car", scroll: true }); }
+  }, true));
+  cr.querySelectorAll(".sel-arrow").forEach(b => b.addEventListener("click", () => select(idx + +b.dataset.dir, true)));
+  cr.addEventListener("keydown", e => { if (e.key === "ArrowRight") { select(idx + 1, true); items[idx].focus(); } if (e.key === "ArrowLeft") { select(idx - 1, true); items[idx].focus(); } });
+  if (mode === "tools") {
+    go.addEventListener("click", e => { e.preventDefault(); e.stopImmediatePropagation(); if (window.CAPshow) CAPshow(items[idx].dataset.id, { from: "car", scroll: true }); }, true);
+    addEventListener("captool", e => { if (e.detail.from === "car") return; const i = items.findIndex(x => x.dataset.id === e.detail.id); if (i >= 0 && i !== idx) select(i, false); });
+    const i0 = items.findIndex(x => x.dataset.id === window.CAPTOOL); if (i0 > 0) { idx = i0; pos = i0; }
+  }
+  info(); layout(); requestAnimationFrame(loop);
+});
+})();

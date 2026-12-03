@@ -270,3 +270,31 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .phero.has3d .wrap{z-index:2}
 .phero.has3d canvas.bg{opacity:.35}
 @media(max-width:760px){.p3d{width:100%;opacity:.45}}
+/* carrusel de simuladores (renders de Blender) */
+.cr{position:relative;width:100%}
+.cr-stage{position:relative;height:min(60vh,560px);min-height:360px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.cr-stage:active{cursor:grabbing}
+.cr-it{position:absolute;left:50%;top:46%;width:min(34vw,400px);display:flex;flex-direction:column;align-items:center;text-decoration:none;color:inherit;will-change:transform,opacity;transform:translate(-50%,-50%)}
+.cr-fl{display:block;width:100%;animation:crf 6s ease-in-out infinite}
+.cr-it:nth-child(2n) .cr-fl{animation-delay:-3s}.cr-it:nth-child(3n) .cr-fl{animation-duration:7s}
+.cr-fl img{display:block;width:100%;height:auto;transform:perspective(1000px) rotateY(var(--tilt,0deg));transition:transform .2s;pointer-events:none;filter:drop-shadow(0 24px 30px rgba(3,4,20,.35))}
+@keyframes crf{0%,100%{transform:translateY(-7px) rotate(-.6deg)}50%{transform:translateY(7px) rotate(.6deg)}}
+.cr-sh{display:none}
+.cr-name{margin-top:-4%;font:800 clamp(20px,2.2vw,30px)/1 Archivo,sans-serif;font-stretch:72%;text-transform:uppercase;letter-spacing:.02em;text-align:center;white-space:nowrap}
+.cr-it.on .cr-name{color:var(--peach)}
+.cr-ui{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,40px);text-align:center;margin-top:10px}
+.cr-info{max-width:460px}.cr-n{font-size:13px;opacity:.7}.cr-d{margin:6px 0 16px;opacity:.85}
+@media(max-width:760px){.cr-it{width:62vw}.cr-stage{height:430px}}
+@media(prefers-reduced-motion:reduce){.cr-fl{animation:none}}
+/* objeto renderizado en cabeceras */
+.p3d{display:flex;align-items:center;justify-content:center}
+.p3d img{width:min(100%,640px);height:auto;animation:crf 7s ease-in-out infinite;filter:drop-shadow(0 40px 50px rgba(3,4,20,.4))}
+
+/* transiciones entre secciones */
+html{background:var(--ink)}
+body{background:var(--ink)}
+main{background:transparent}
+main > section,main > .art-layout,main > .tool{background:var(--paper)}
+.tr-sec{position:relative;will-change:clip-path}
+main > .art-layout{max-width:none;padding-left:max(var(--pad),calc((100% - 1120px)/2));padding-right:max(var(--pad),calc((100% - 1120px)/2))}
+html,body{overflow-x:clip}.cr{overflow:clip}

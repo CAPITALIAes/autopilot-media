@@ -1,5 +1,5 @@
 /* CAPITALIA — herramientas en 3D: selector y gráficos */
-import { stage, models, MAT, Bars3D, Donut3D, Jar3D, Carousel3D, short, eur } from "./kit3d.js";
+import { stage, models, MAT, Bars3D, Donut3D, Jar3D, short } from "./kit3d.js";
 const $ = s => document.querySelector(s);
 const ITEMS = [
   { id: "compuesto", key: "stairs", label: "Interés compuesto", d: "Cuánto puede crecer tu ahorro con aportaciones periódicas y el paso del tiempo." },
@@ -10,19 +10,9 @@ const ITEMS = [
   { id: "deuda", key: "chain", label: "Salir de deudas", d: "Cuánto tardas en liquidar una deuda y lo que te cuesta en intereses." },
 ];
 const M = await models().catch(() => null);
+if (!M) document.documentElement.classList.add("no3d");
 if (M) {
   document.documentElement.classList.add("has3d");
-  /* selector */
-  const sv = stage($("#sel-cv"), { pos: [0, 2.4, 11.5], target: [0, .1, 0], tilt: .18 });
-  let car;
-  if (sv) {
-    const info = i => { const it = ITEMS[i]; $("#sel-n").textContent = String(i + 1).padStart(2, "0") + " / 06"; $("#sel-t").textContent = it.label; $("#sel-d").textContent = it.d; };
-    car = new Carousel3D(sv, M, ITEMS, (i, user, same) => { info(i); if (user && window.CAPshow) CAPshow(ITEMS[i].id, { scroll: same, from: "car" }); });
-    document.querySelectorAll(".sel3d .sel-arrow").forEach(b => b.addEventListener("click", () => car.select(car.idx + +b.dataset.dir, true)));
-    const sync = id => { const i = ITEMS.findIndex(x => x.id === id); if (i >= 0 && i !== car.idx) { car.idx = i; info(i); } };
-    addEventListener("captool", e => { if (e.detail.from !== "car") sync(e.detail.id); });
-    sync(window.CAPTOOL); info(car.idx);
-  }
   /* gráficos */
   const charts = {};
   const mats = d => d.series.map(se => ({ ...se, mat: MAT[se.mat] || MAT.white }));
@@ -31,7 +21,7 @@ if (M) {
     if (!charts[id]) {
       const cv = host.querySelector("canvas"); if (!cv) return;
       const type = d.type === "none" ? "bars" : d.type;
-      const s = stage(cv, type === "donut" ? { pos: [0, 2.2, 8.5], target: [0, 0, 0], tilt: .3 } : type === "jar" ? { pos: [0, 1.4, 9], target: [0, 0, 0], tilt: .3 } : { pos: [0, 3.2, 9.5], target: [0, 1.4, 0], tilt: .35 });
+      const s = stage(cv, type === "donut" ? { pos: [-2.5, 6.5, 7], target: [0, .2, 0], tilt: .25 } : type === "jar" ? { pos: [-3, 3.2, 8.5], target: [0, -.2, 0], tilt: .25 } : { pos: [-4.6, 5.2, 9.2], target: [0, 1.5, 0], tilt: .3 });
       if (!s) return;
       host.classList.add("on3d");
       charts[id] = type === "donut" ? new Donut3D(s) : type === "jar" ? new Jar3D(s, M) : new Bars3D(s, M, { coins: !!d.coins });

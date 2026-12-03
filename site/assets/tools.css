@@ -32,23 +32,22 @@
 .amort th{color:var(--mist);font-weight:600;position:sticky;top:0;background:var(--ink)}
 @media(max-width:900px){.tool-grid{grid-template-columns:1fr}.tool-r{position:static}}
 /* selector 3D */
-.sel3d{position:relative;min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:1fr auto;align-items:center;padding:110px var(--pad) 40px;gap:20px;background:radial-gradient(90% 80% at 70% 45%,#1b2aa8 0%,var(--deep) 45%,var(--ink) 100%);overflow:hidden}
+.sel3d{position:relative;min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);align-items:center;padding:110px var(--pad) 40px;gap:20px;background:radial-gradient(90% 80% at 70% 45%,#1b2aa8 0%,var(--deep) 45%,var(--ink) 100%);overflow:hidden}
 .sel-copy .lead{margin-top:22px}
-.sel-stage{position:relative;height:min(68vh,640px)}
-.sel-stage canvas{width:100%;height:100%}
+.sel-stage{position:relative}
 .sel-ui{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,40px);text-align:center}
 .sel-info{max-width:520px}
 .sel-info span{font-size:13px;color:var(--mist)}
 .sel-info h2{margin:6px 0 8px}
 .sel-info p{color:var(--mist);margin:0 0 18px}
-@media(max-width:900px){.sel3d{grid-template-columns:1fr;grid-template-rows:auto auto auto}.sel-stage{height:52vh}}
+@media(max-width:900px){.sel3d{grid-template-columns:1fr}}
 .tool[hidden]{display:none}
 .tool:nth-of-type(even){background:var(--paper)}
 #calc{scroll-margin-top:0}
 /* gráficos 3D */
-.chart3d{position:relative;height:300px}
-.chart3d.tall{height:360px}
-.chart3d canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
-.chart3d.on3d canvas{display:block}
-.chart3d.on3d .fb{visibility:hidden}
-.chart3d.on3d.off3d canvas,.chart3d.on3d.off3d #calc{position:relative;top:80px}
+.chart3d{position:relative;height:340px;margin:0 -12px}
+.chart3d.tall{height:380px}
+.chart3d canvas{position:absolute;inset:0;width:100%;height:100%}
+.chart3d .fb{visibility:hidden}
+.no3d .chart3d .fb{visibility:visible}.no3d .chart3d canvas{display:none}
+.chart3d.on3d.off3d canvas,.chart3d.on3d.off3d #calc{position:relative;top:130px}

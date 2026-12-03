@@ -2,6 +2,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../vendor/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "../vendor/jsm/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "../vendor/jsm/geometries/RoundedBoxGeometry.js";
 export { THREE };
 
 export const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +22,7 @@ export const MAT = {
   white: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .25, clearcoat: 1 }),
   mist: new THREE.MeshPhysicalMaterial({ color: 0xc3c9fa, roughness: .3, clearcoat: 1 }),
   coralGhost: new THREE.MeshPhysicalMaterial({ color: 0xff5a36, roughness: .2, transmission: .6, transparent: true, opacity: .35, thickness: .5 }),
-  glass: new THREE.MeshPhysicalMaterial({ color: 0xdfe6ff, metalness: 0, roughness: .04, transmission: 1, thickness: .25, ior: 1.45, transparent: true, opacity: .55 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .04, metalness: 0, transparent: true, opacity: .16, clearcoat: 1, envMapIntensity: 2.5, side: THREE.DoubleSide, depthWrite: false }),
 };
 
 /* ---------- modelos de Blender ---------- */
@@ -68,7 +69,11 @@ export function stage(canvas, { fov = 32, pos = [0, 1.2, 9], target = [0, 0, 0],
     p(0x3d58f2, 6, 3, 8, -9, 3, 0, Math.PI / 2); p(0xff5a36, 5, 2.5, 6, 9, 2, -2, -Math.PI / 2);
   }
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(room, .03).texture; pm.dispose();
-  const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(3, 6, 5); scene.add(key);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-4, 9, 6); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: .5, far: 40 }); key.shadow.radius = 6; key.shadow.bias = -.0005; scene.add(key);
+  const rimL = new THREE.DirectionalLight(0xff8a66, 1.2); rimL.position.set(6, 3, -5); scene.add(rimL);
+  scene.add(new THREE.HemisphereLight(0xdfe4ff, 0x1a1d45, .5));
   const cam = new THREE.PerspectiveCamera(fov, 1, .1, 200); cam.position.set(...pos); cam.lookAt(...target);
   const root = new THREE.Group(); scene.add(root);
   const fns = [];
@@ -113,8 +118,9 @@ export class Bars3D {
     Object.assign(this, { s, M, coins, width, height, depth });
     this.g = new THREE.Group(); s.root.add(this.g); this.cols = []; this.ov = overlay(s);
     this.tip = this.ov.add("tip3d", ""); this.tip.style.opacity = 0;
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshStandardMaterial({ color: 0x1a1d45, roughness: .9, transparent: true, opacity: .55 }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = -.01; this.g.add(floor);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .45 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -.005; floor.receiveShadow = true; this.g.add(floor);
+    const plinth = new THREE.Mesh(new RoundedBoxGeometry(width + 1.2, .18, 2.4, 4, .08), MAT.ink); plinth.position.y = -.1; plinth.receiveShadow = true; this.g.add(plinth);
     this.ray = new THREE.Raycaster(); this.mouse = new THREE.Vector2(9, 9); this.hover = -1;
     s.canvas.addEventListener("pointermove", e => { const r = s.canvas.getBoundingClientRect(); this.mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); });
     s.canvas.addEventListener("pointerleave", () => this.mouse.set(9, 9));
@@ -138,13 +144,14 @@ export class Bars3D {
     this.cols.forEach(c => { this.g.remove(c.grp); }); this.ov.clear(); this.tip = this.ov.add("tip3d", ""); this.tip.style.opacity = 0;
     this.nSeries = series.length; this.cols = [];
     const gap = this.width / n, w = Math.min(.9, gap * .72);
-    const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
+    const box = new RoundedBoxGeometry(1, 1, 1, 3, .08); box.translate(0, .5, 0);
     for (let i = 0; i < n; i++) {
       const grp = new THREE.Group(); grp.position.x = -this.width / 2 + gap * (i + .5); this.g.add(grp);
       const segs = series.map(se => {
         let m;
         if (this.coins) { m = new THREE.InstancedMesh(this.M.coinGeo, se.mat, 70); m.count = 0; m.userData.r = w * .5; }
         else { m = new THREE.Mesh(box, se.mat); m.scale.set(w, .0001, Math.min(this.depth, w)); }
+        m.castShadow = true; m.receiveShadow = true;
         grp.add(m); return { m, h: 0 };
       });
       const hit = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.set(gap, this.height * 1.1, 1.2); grp.add(hit);
@@ -182,8 +189,9 @@ export class Bars3D {
 /* ---------- donut 3D ---------- */
 export class Donut3D {
   constructor(s) {
-    this.s = s; this.g = new THREE.Group(); this.g.rotation.x = -1.0; s.root.add(this.g); this.ov = overlay(s); this.parts = []; this.labs = [];
-    s.on((t) => { if (!RM) this.g.rotation.z = Math.sin(t * .3) * .15; this.parts.forEach((m, i) => { const d = m.userData; d.off += ((this.sel === i ? .35 : .08) - d.off) * .15; m.position.set(Math.cos(d.mid) * d.off, Math.sin(d.mid) * d.off, 0); this.ov.place(this.labs[i], m, [Math.cos(d.mid) * 2.05, Math.sin(d.mid) * 2.05, .6]); }); });
+    this.s = s; this.g = new THREE.Group(); this.g.rotation.x = -Math.PI / 2; s.root.add(this.g); this.ov = overlay(s); this.parts = []; this.labs = [];
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .45 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -.02; fl.receiveShadow = true; s.root.add(fl);
+    s.on((t) => { if (!RM) this.g.rotation.z = t * .12; this.parts.forEach((m, i) => { const d = m.userData; d.off += ((this.sel === i ? .35 : .08) - d.off) * .15; m.position.set(Math.cos(d.mid) * d.off, Math.sin(d.mid) * d.off, 0); this.ov.place(this.labs[i], m, [Math.cos(d.mid) * 2.05, Math.sin(d.mid) * 2.05, .6]); }); });
   }
   set(parts) {
     this.parts.forEach(m => { this.g.remove(m); m.geometry.dispose(); }); this.ov.clear(); this.parts = []; this.labs = [];
@@ -192,7 +200,7 @@ export class Donut3D {
       const da = p.v / tot * Math.PI * 2, R = 2.2, r = 1.1, sh = new THREE.Shape();
       sh.absarc(0, 0, R, a, a + da, false); sh.absarc(0, 0, r, a + da, a, true);
       const geo = new THREE.ExtrudeGeometry(sh, { depth: .5 + (p.h || 0), bevelEnabled: true, bevelThickness: .06, bevelSize: .05, bevelSegments: 3, curveSegments: 48 });
-      const m = new THREE.Mesh(geo, p.mat); m.userData = { mid: a + da / 2, off: .08 }; this.g.add(m); this.parts.push(m);
+      const m = new THREE.Mesh(geo, p.mat); m.castShadow = true; m.receiveShadow = true; m.userData = { mid: a + da / 2, off: .08 }; this.g.add(m); this.parts.push(m);
       const l = this.ov.add("pie3d", ""); l.innerHTML = `<b>${p.v} %</b>${p.label}`; this.labs.push(l);
       a += da;
     });
@@ -209,7 +217,8 @@ export class Jar3D {
     const bottom = new THREE.Mesh(new THREE.CylinderGeometry(R, R, .1, 64), MAT.glass); bottom.position.y = .05; this.g.add(bottom);
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.04, R * 1.04, .22, 64), MAT.coral); lid.position.y = H + .25; this.g.add(lid);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.06, .035, 12, 96), MAT.coral); ring.rotation.x = Math.PI / 2; ring.position.y = H * .92; this.g.add(ring); this.ring = ring;
-    this.coins = new THREE.InstancedMesh(M.coinGeo, MAT.chrome, 260); this.coins.count = 0; this.g.add(this.coins);
+    this.coins = new THREE.InstancedMesh(M.coinGeo, MAT.chrome, 260); this.coins.count = 0; this.coins.castShadow = true; this.g.add(this.coins);
+    lid.castShadow = true; const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .45 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; this.g.add(fl);
     let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     this.slots = Array.from({ length: 260 }, (_, i) => ({ x: (rnd() - .5) * 1.7, z: (rnd() - .5) * 1.7, rx: (rnd() - .5) * .6, rz: (rnd() - .5) * .6, ry: rnd() * 6 }));
     this.lab = this.ov.add("top3d", "Objetivo");
