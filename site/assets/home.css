@@ -87,3 +87,25 @@
 #herramientas .tile .go b{background:#fff;color:var(--ink)}
 .gl-strip .marq{border:0}
 .gl-cta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:20px var(--pad) 70px;max-width:var(--max);margin:0 auto}
+/* 3D en portada */
+.tm-viz{position:relative;display:block;padding:0}
+#tm-viz{display:flex;align-items:flex-end;gap:clamp(6px,1vw,14px);height:100%;min-height:440px;padding-top:30px}
+.tm-viz canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+.tm-viz.on3d{border:0;min-height:480px}
+.tm-viz.on3d canvas{display:block}
+.tm-viz.on3d #tm-viz{visibility:hidden}
+.infl-viz{position:relative;width:100%}
+.infl-viz canvas{position:absolute;inset:-10%;width:120%;height:120%;display:none}
+.infl-viz.on3d canvas{display:block}
+.infl-viz.on3d .infl-coin{background:none;box-shadow:none;transform:none;position:relative;z-index:2;pointer-events:none;width:auto;aspect-ratio:auto;margin-top:62vh}
+.infl-viz.on3d .infl-coin span{color:var(--ink)}
+.home-sel{position:relative}
+.home-sel canvas{display:none;width:100%;height:min(62vh,560px)}
+.home-sel.on3d canvas{display:block}
+.hs-ui{display:none;align-items:center;justify-content:center;gap:clamp(14px,3vw,40px);text-align:center}
+.home-sel.on3d .hs-ui{display:flex}
+.hs-info{max-width:520px}.hs-info p{color:var(--mist);margin:8px 0 18px}
+.hs-list{list-style:none;padding:0;margin:30px 0 0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.hs-list a{display:inline-flex;min-height:40px;align-items:center;padding:0 16px;border-radius:99px;border:1.5px solid rgba(255,255,255,.5);text-decoration:none;font-size:14px;font-weight:600}
+.hs-list a:hover{background:#fff;color:var(--ink)}
+.home-sel .sel-arrow{border-color:rgba(255,255,255,.5)}

@@ -1,10 +1,7 @@
-/* CAPITALIA — portada: escena 3D de monedas, capítulos, ruta, máquina del tiempo, inflación */
+/* CAPITALIA — portada: escena 3D principal, capítulos, ruta, máquina del tiempo, inflación y carrusel */
+import { THREE, stage, models, MAT, Bars3D, Carousel3D, RM, clamp, ease, nf, eur, short } from "./kit3d.js";
+
 const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
-const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const nf = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0, useGrouping: "always" });
-const eur = n => nf.format(Math.round(n)) + " €";
 const progressOf = el => { const r = el.getBoundingClientRect(); const d = el.offsetHeight - innerHeight; return d > 0 ? clamp(-r.top / d) : 0; };
 
 /* ---------- preloader ---------- */
@@ -27,105 +24,93 @@ function updStory() {
   if (hudBar) hudBar.style.transform = `scaleY(${storyP})`;
 }
 
-/* ---------- escena 3D ---------- */
-async function initGL() {
-  const cv = $("#gl"); if (!cv) return;
-  let THREE;
-  try { THREE = await import("../vendor/three.module.min.js"); } catch (e) { document.documentElement.classList.add("no-webgl"); return; }
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance" }); }
-  catch (e) { document.documentElement.classList.add("no-webgl"); return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(34, 1, .1, 100); cam.position.set(0, 0, 13);
+/* ---------- escena principal ---------- */
+function hero(M) {
+  const s = stage($("#gl"), { fov: 34, pos: [0, 0, 13], tilt: .35, exposure: 1.1 });
+  if (!s) { document.documentElement.classList.add("no-webgl"); return; }
+  const { scene, cam, root, renderer } = s;
+  const rim = new THREE.DirectionalLight(0xff7a5c, 2); rim.position.set(-6, -3, -4); scene.add(rim);
+  const back = new THREE.PointLight(0x5d78ff, 30, 30); back.position.set(3, 2, -4); scene.add(back);
 
-  // entorno de estudio procedural para los reflejos metálicos
-  const env = new THREE.Scene();
-  env.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x0b1466, side: THREE.BackSide })));
-  const panel = (w, h, col, k, pos, rot) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...pos); m.rotation.set(...rot); env.add(m); };
-  panel(18, 5, 0xffffff, 3.2, [0, 12, 0], [Math.PI / 2, 0, 0]);
-  panel(6, 14, 0x3d58f2, 2.5, [-13, 0, 2], [0, Math.PI / 2, 0]);
-  panel(5, 12, 0xff5a36, 2.2, [13, -1, -2], [0, -Math.PI / 2, 0]);
-  panel(16, 8, 0xdfe4ff, 1.9, [0, 1, 14], [0, Math.PI, 0]);
-  panel(30, 4, 0x8090ff, .8, [0, -12, 0], [-Math.PI / 2, 0, 0]);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(env, .035).texture;
-  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(4, 6, 8); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xff7a5c, 1.2); rim.position.set(-6, -2, -4); scene.add(rim);
+  const world = new THREE.Group(); root.add(world);
+  const big = M.coin_hi.clone(true); big.traverse(m => { if (m.isMesh) m.material = MAT.chrome; });
+  const bigWrap = new THREE.Group(), bigSpin = new THREE.Group(); big.rotation.x = Math.PI / 2; bigSpin.add(big); bigWrap.add(bigSpin); world.add(bigWrap);
 
-  // moneda: canto estriado + caras con relieve
-  const g = new THREE.CylinderGeometry(.42, .42, .07, 56, 1); g.rotateX(Math.PI / 2);
-  // relieve de las caras: anillos concéntricos y una «C» acuñada
-  const tc = document.createElement("canvas"); tc.width = tc.height = 256; const x = tc.getContext("2d");
-  x.fillStyle = "#808080"; x.fillRect(0, 0, 256, 256);
-  x.strokeStyle = "#fff"; x.lineWidth = 10; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.stroke();
-  x.strokeStyle = "#444"; x.lineWidth = 3; x.beginPath(); x.arc(128, 128, 98, 0, 7); x.stroke();
-  for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2; x.fillStyle = "#ddd"; x.fillRect(128 + Math.cos(a) * 104 - 2, 128 + Math.sin(a) * 104 - 2, 4, 4); }
-  x.fillStyle = "#fff"; x.font = "800 120px Archivo, Arial Narrow, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("C", 128, 136);
-  const bump = new THREE.CanvasTexture(tc);
-  const side = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: .34 });
-  const face = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .92, roughness: .2, bumpMap: bump, bumpScale: 2.2 });
-  const mat = [side, face, face];
-  const N = innerWidth < 700 ? 300 : 480;
-  const mesh = new THREE.InstancedMesh(g, mat, N);
+  const N = innerWidth < 700 ? 260 : 420;
+  const mesh = new THREE.InstancedMesh(M.coinGeo, MAT.chrome, N);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  const silver = new THREE.Color(0xe6e9f2), copper = new THREE.Color(0xff8f6e), blue = new THREE.Color(0xaab6ff);
-  for (let i = 0; i < N; i++) mesh.setColorAt(i, i % 9 === 0 ? copper : i % 13 === 0 ? blue : silver);
-  const group = new THREE.Group(); group.add(mesh); scene.add(group);
+  const silver = new THREE.Color(0xffffff), copper = new THREE.Color(0xffa184), blue = new THREE.Color(0x9fb0ff);
+  for (let i = 0; i < N; i++) mesh.setColorAt(i, i % 8 === 0 ? copper : i % 11 === 0 ? blue : silver);
+  world.add(mesh);
+  const dustN = 600, dg = new THREE.BufferGeometry(), dp = new Float32Array(dustN * 3);
+  for (let i = 0; i < dustN; i++) { dp[i * 3] = (Math.random() - .5) * 26; dp[i * 3 + 1] = (Math.random() - .5) * 16; dp[i * 3 + 2] = (Math.random() - .5) * 14 - 2; }
+  dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
+  const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffc9b8, size: .035, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(dust);
 
-  // formaciones
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), M4 = new THREE.Matrix4();
-  const flat = () => new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 + (rnd() - .5) * .08, rnd() * 6.28, 0));
+  const QF = e => new THREE.Quaternion().setFromEuler(e);
   const F = [[], [], [], []];
-  // 0 · remolino
-  for (let i = 0; i < N; i++) { const a = i * .42, r = .35 + Math.sqrt(i / N) * 3.6; F[0].push({ p: new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r * .62 + (rnd() - .5) * .4, (rnd() - .5) * 1.6), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6.28, rnd() * 6.28, 0)) }); }
-  // 1 · presupuesto: pilas desiguales (cada euro tiene destino)
-  const stacks = (cols, weights, spacing, y0, zDepth) => { const tot = weights.reduce((a, b) => a + b, 0); const out = []; let k = 0; weights.forEach((w, c) => { const n = c === weights.length - 1 ? N - k : Math.round(w / tot * N); for (let j = 0; j < n && k < N; j++, k++) { const row = Math.floor(c / cols), col = c % cols; out.push({ p: new THREE.Vector3((col - (cols - 1) / 2) * spacing + (rnd() - .5) * .03, y0 + j * .074, (row - .5) * zDepth), q: flat() }); } }); return out; };
-  F[1] = stacks(5, [14, 9, 18, 6, 11, 7, 16, 5, 12, 8], 1.25, -2.4, 1.6);
-  // 2 · escudo: esfera de Fibonacci con las caras hacia fuera
-  for (let i = 0; i < N; i++) { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; const p = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(2.7); M4.lookAt(p, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); F[2].push({ p, q: new THREE.Quaternion().setFromRotationMatrix(M4) }); }
-  // 3 · crecimiento compuesto: columnas exponenciales
-  F[3] = stacks(10, Array.from({ length: 10 }, (_, k) => Math.pow(1.38, k)), .78, -2.6, 0);
-  const delay = Array.from({ length: N }, () => rnd() * .45);
-  const spin = Array.from({ length: N }, () => (rnd() - .5) * 2);
+  const RINGS = [{ r: 3.0, tilt: new THREE.Euler(1.2, .2, 0), sp: .22 }, { r: 3.8, tilt: new THREE.Euler(.35, -.5, .3), sp: -.16 }, { r: 4.6, tilt: new THREE.Euler(-.9, .7, 0), sp: .11 }];
+  const cnt = Math.ceil(N / 3);
+  for (let i = 0; i < N; i++) { const k = Math.floor(i / 3); F[0].push({ ring: i % 3, a: k / cnt * Math.PI * 2, jitter: (rnd() - .5) * .35 }); }
+  const flat = () => QF(new THREE.Euler((rnd() - .5) * .06, rnd() * 6.28, (rnd() - .5) * .06));
+  const stacks = (cols, weights, spacing, y0, zDepth) => { const tot = weights.reduce((a, b) => a + b, 0); const out = []; let k = 0; weights.forEach((w, c) => { const n = c === weights.length - 1 ? N - k : Math.round(w / tot * N); for (let j = 0; j < n && k < N; j++, k++) { const row = Math.floor(c / cols), col = c % cols; out.push({ p: new THREE.Vector3((col - (cols - 1) / 2) * spacing, y0 + j * .088, (row - .5) * zDepth), q: flat() }); } }); return out; };
+  F[1] = stacks(5, [14, 9, 18, 6, 11, 7, 16, 5, 12, 8], 1.3, -2.6, 1.7);
+  const M4 = new THREE.Matrix4(), X90 = QF(new THREE.Euler(Math.PI / 2, 0, 0));
+  for (let i = 0; i < N; i++) { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; const p = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(3.1); M4.lookAt(p, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); F[2].push({ p, q: new THREE.Quaternion().setFromRotationMatrix(M4).multiply(X90) }); }
+  F[3] = stacks(10, Array.from({ length: 10 }, (_, k) => Math.pow(1.38, k)), .82, -2.8, 0);
+  const BIG = [[0, 0, 0, 1.55, 0], [0, 2.3, -1, .8, 1.2], [0, 0, 0, 1.05, 0], [3.7, 2.6, 0, .55, .3]];
+  const delay = Array.from({ length: N }, () => rnd() * .45), spin = Array.from({ length: N }, () => (rnd() - .5) * 2);
 
-  let W = 0, H = 0;
-  const size = () => { W = cv.clientWidth; H = cv.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); const mob = W < 800; group.position.set(mob ? 0 : 2.3, mob ? 1.4 : .2, 0); group.scale.setScalar(mob ? .72 : 1); };
+  const size = () => { const mob = innerWidth < 800; world.position.set(mob ? 0 : 2.6, mob ? 1.5 : .1, 0); world.scale.setScalar(mob ? .62 : 1); };
   size(); addEventListener("resize", size);
-  let mx = 0, my = 0, tx = 0, ty = 0; addEventListener("pointermove", e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
-
-  const P = new THREE.Vector3(), QQ = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), extra = new THREE.Quaternion();
-  let visible = true; new IntersectionObserver(es => visible = es[0].isIntersecting).observe(story);
-  let sm = 0; const t0 = performance.now();
-  const frame = now => {
-    requestAnimationFrame(frame);
-    if (!visible) return;
-    const t = (now - t0) / 1000;
-    sm += (clamp(storyP * 4 - .5, 0, 3) - sm) * (RM ? 1 : .08);
-    const s = clamp(sm, 0, 3), i0 = Math.min(2, Math.floor(s)), f = s - i0;
-    mx += (tx - mx) * .05; my += (ty - my) * .05;
+  const P = new THREE.Vector3(), PA = new THREE.Vector3(), Q = new THREE.Quaternion(), QA = new THREE.Quaternion(), S1 = new THREE.Vector3(.52, .52, .52), ex = new THREE.Quaternion(), E = new THREE.Euler(), QZ = new THREE.Quaternion();
+  const ringPos = (it, t) => { const R = RINGS[it.ring], a = it.a + t * R.sp; PA.set(Math.cos(a) * (R.r + it.jitter), Math.sin(a) * (R.r + it.jitter), 0).applyEuler(R.tilt); QA.setFromEuler(R.tilt).multiply(QZ.setFromEuler(E.set(0, 0, a))).multiply(X90); };
+  let sm = 0;
+  s.on((t, dt) => {
+    sm += (clamp(storyP * 4 - .5, 0, 3) - sm) * (RM ? 1 : 1 - Math.pow(.02, dt));
+    const sv = clamp(sm, 0, 3), i0 = Math.min(2, Math.floor(sv)), f = sv - i0;
     for (let i = 0; i < N; i++) {
       const fi = ease(clamp((f - delay[i]) / .55));
-      const A = F[i0][i], B = F[i0 + 1][i];
-      P.lerpVectors(A.p, B.p, fi);
-      P.z += Math.sin(fi * Math.PI) * (1.5 + spin[i]); // arco al cambiar de forma
-      QQ.slerpQuaternions(A.q, B.q, fi);
-      const wob = (i0 === 0 && f < .05 ? 1 : Math.sin(fi * Math.PI)) * spin[i];
-      extra.setFromEuler(E.set(t * .4 * wob, t * .7 * wob, 0)); QQ.multiply(extra);
-      if (s < .5) { const a = t * .15 * (1 - s * 2); const c = Math.cos(a), sn = Math.sin(a); const x = P.x, y = P.y; P.x = x * c - y * sn; P.y = x * sn + y * c; }
-      P.y += Math.sin(t * 1.3 + i) * .03;
-      M4.compose(P, QQ, S); mesh.setMatrixAt(i, M4);
+      let pa, qa; if (i0 === 0) { ringPos(F[0][i], t); pa = PA; qa = QA; } else { pa = F[i0][i].p; qa = F[i0][i].q; }
+      const B = F[i0 + 1][i];
+      P.lerpVectors(pa, B.p, fi); P.z += Math.sin(fi * Math.PI) * (1.6 + spin[i]);
+      Q.slerpQuaternions(qa, B.q, fi);
+      const w = Math.sin(fi * Math.PI) * spin[i]; ex.setFromEuler(E.set(t * .5 * w, t * .8 * w, 0)); Q.multiply(ex);
+      P.y += Math.sin(t * 1.3 + i) * .025;
+      M4.compose(P, Q, S1); mesh.setMatrixAt(i, M4);
     }
     mesh.instanceMatrix.needsUpdate = true;
-    const turn = s > 1.5 && s < 2.5 ? t * .25 : 0;
-    group.rotation.set(-.18 + my * .25 + (s > 2.5 ? .25 : s > .5 && s < 1.5 ? .35 : 0), mx * .5 + turn - (s > 2.6 ? .35 : 0), 0);
-    renderer.render(scene, cam);
-  };
-  requestAnimationFrame(frame);
+    const A = BIG[i0], Bq = BIG[i0 + 1], k = ease(clamp(f * 1.2));
+    bigWrap.position.set(A[0] + (Bq[0] - A[0]) * k, A[1] + (Bq[1] - A[1]) * k + Math.sin(t * 1.1) * .08, A[2] + (Bq[2] - A[2]) * k);
+    bigWrap.scale.setScalar(A[3] + (Bq[3] - A[3]) * k);
+    bigWrap.rotation.x = A[4] + (Bq[4] - A[4]) * k;
+    bigSpin.rotation.y = RM ? .4 : t * .45 + Math.sin(t * .7) * .3;
+    world.rotation.x = -.12 + (sv > .5 && sv < 1.5 ? .32 : sv > 2.5 ? .18 : 0);
+    world.rotation.y = sv > 1.5 && sv < 2.5 ? t * .2 : (sv > 2.5 ? -.3 : 0);
+    dust.rotation.y = t * .01; dust.position.y = Math.sin(t * .2) * .2;
+  });
 }
+
+/* ---------- máquina del tiempo (pilas de monedas 3D) ---------- */
+const tm = { m: $("#tm-m"), r: $("#tm-r"), y: $("#tm-y") }, viz = $("#tm-viz");
+let tmChart = null;
+function calcTM() {
+  if (!viz) return;
+  const m = +tm.m.value, r = +tm.r.value / 100 / 12, Y = +tm.y.value;
+  $("#tm-mo").textContent = eur(m); $("#tm-ro").textContent = String(tm.r.value).replace(".", ",") + " %"; $("#tm-yo").textContent = Y + " años";
+  const fv = n => r ? m * ((Math.pow(1 + r, n) - 1) / r) : m * n;
+  const cols = []; for (let y = 5; y <= Y; y += 5) cols.push({ y, tot: fv(y * 12), ap: m * y * 12 });
+  const max = Math.max(...cols.map(c => c.tot));
+  if (!tmChart) {
+    if (viz.children.length !== cols.length) viz.innerHTML = cols.map(c => `<div class="tm-col"><em></em><div class="i"></div><div class="a"></div><small>${c.y}a</small></div>`).join("");
+    $$(".tm-col", viz).forEach((el, i) => { const c = cols[i]; el.querySelector(".a").style.height = (c.ap / max * 92) + "%"; el.querySelector(".i").style.height = ((c.tot - c.ap) / max * 92) + "%"; const em = el.querySelector("em"); em.textContent = short(c.tot); em.style.bottom = (c.tot / max * 92) + "%"; });
+  } else tmChart.set(cols.map(c => c.y + " años"), [{ name: "Aportado", values: cols.map(c => c.ap), mat: MAT.chrome }, { name: "Intereses", values: cols.map(c => c.tot - c.ap), mat: MAT.copper }], { fmt: short });
+  const last = cols[cols.length - 1];
+  $("#tm-tot").textContent = eur(last.tot); $("#tm-ap").textContent = eur(last.ap); $("#tm-in").textContent = eur(last.tot - last.ap);
+}
+Object.values(tm).forEach(i => i && i.addEventListener("input", calcTM)); calcTM();
 
 /* ---------- manifiesto palabra a palabra ---------- */
 const mani = $("#mani"); let maniW = [];
@@ -138,24 +123,37 @@ function sizeRoute() { if (!route) return; if (innerWidth <= 800) { route.style.
 function updRoute() { if (!route || innerWidth <= 800) return; const p = progressOf(route); track.style.transform = `translate3d(${-p * Math.max(0, track.scrollWidth - innerWidth)}px,0,0)`; }
 
 /* ---------- inflación ---------- */
-const infl = $("#inflacion"), coin = $(".infl-coin"), ifv = $("#if-v"), ify = $("#if-y");
-function updInfl() { if (!infl) return; const p = progressOf(infl); const y = Math.round(p * 30); const v = 100 / Math.pow(1.03, y); coin.style.setProperty("--s", (.35 + .65 * Math.sqrt(v / 100)).toFixed(3)); ifv.textContent = nf.format(v) + " €"; ify.textContent = y === 0 ? "Hoy" : `En ${y} año${y === 1 ? "" : "s"}`; }
-
-/* ---------- máquina del tiempo ---------- */
-const tm = { m: $("#tm-m"), r: $("#tm-r"), y: $("#tm-y") }, viz = $("#tm-viz");
-function calcTM() {
-  if (!viz) return;
-  const m = +tm.m.value, r = +tm.r.value / 100 / 12, Y = +tm.y.value;
-  $("#tm-mo").textContent = eur(m); $("#tm-ro").textContent = String(tm.r.value).replace(".", ",") + " %"; $("#tm-yo").textContent = Y + " años";
-  const fv = n => r ? m * ((Math.pow(1 + r, n) - 1) / r) : m * n;
-  const cols = []; for (let y = 5; y <= Y; y += 5) cols.push({ y, tot: fv(y * 12), ap: m * y * 12 });
-  const max = fv(40 * 12) > 0 ? Math.max(...cols.map(c => c.tot)) : 1;
-  if (viz.children.length !== cols.length) viz.innerHTML = cols.map(c => `<div class="tm-col"><em></em><div class="i"></div><div class="a"></div><small>${c.y}a</small></div>`).join("");
-  $$(".tm-col", viz).forEach((el, i) => { const c = cols[i]; const h = el.clientHeight || 400; el.querySelector(".a").style.height = (c.ap / max * 92) + "%"; el.querySelector(".i").style.height = ((c.tot - c.ap) / max * 92) + "%"; const em = el.querySelector("em"); em.textContent = nf.format(c.tot / 1000) + "k"; em.style.bottom = (c.tot / max * 92) + "%"; void h; });
-  const last = cols[cols.length - 1];
-  $("#tm-tot").textContent = eur(last.tot); $("#tm-ap").textContent = eur(last.ap); $("#tm-in").textContent = eur(last.tot - last.ap);
+const infl = $("#inflacion"), ifv = $("#if-v"), ify = $("#if-y"); let inflV = 1;
+function updInfl() { if (!infl) return; const p = progressOf(infl); const y = Math.round(p * 30); const v = 100 / Math.pow(1.03, y); inflV = v / 100; const c = $(".infl-coin"); if (c) c.style.setProperty("--s", (.35 + .65 * Math.sqrt(inflV)).toFixed(3)); ifv.textContent = nf.format(v) + " €"; ify.textContent = y === 0 ? "Hoy" : `En ${y} año${y === 1 ? "" : "s"}`; }
+function inflation3D(M) {
+  const cv = $("#if-cv"); if (!cv) return; const s = stage(cv, { pos: [0, 0, 8], tilt: .4, exposure: 1.7 }); if (!s) return;
+  $(".infl-viz").classList.add("on3d");
+  const c = M.coin_hi.clone(true); c.rotation.x = Math.PI / 2; const g = new THREE.Group(); g.add(c); s.root.add(g);
+  const lost = new THREE.InstancedMesh(M.coinGeo, MAT.copper, 30); s.root.add(lost); const D = new THREE.Object3D();
+  let sc = 1;
+  s.on(t => {
+    sc += ((.3 + .7 * Math.sqrt(inflV)) * 1.9 - sc) * .12; g.scale.setScalar(sc);
+    g.rotation.y = RM ? .3 : Math.sin(t * .6) * .5 + .2; g.rotation.x = Math.sin(t * .4) * .1;
+    const n = Math.round((1 - inflV) * 30);
+    for (let i = 0; i < 30; i++) { const a = i * 2.4, life = (t * .25 + i * .137) % 1; D.position.set(Math.cos(a) * (1 + life * 3), -life * 3.5 + 1, Math.sin(a) * (1 + life * 2) - 1); D.rotation.set(t + i, i, t * .7); D.scale.setScalar(i < n ? .28 * (1 - life * .6) : .0001); D.updateMatrix(); lost.setMatrixAt(i, D.matrix); }
+    lost.instanceMatrix.needsUpdate = true;
+  });
 }
-Object.values(tm).forEach(i => i && i.addEventListener("input", calcTM)); calcTM();
+
+/* ---------- carrusel de simuladores ---------- */
+const ITEMS = [
+  { id: "compuesto", key: "stairs", label: "Interés compuesto", d: "Cuánto puede crecer tu ahorro con aportaciones periódicas." },
+  { id: "inflacion", key: "tag", label: "Inflación", d: "Lo que pierde tu dinero parado con los años." },
+  { id: "hipoteca", key: "house", label: "Hipoteca", d: "Cuota mensual, intereses totales y cuadro de amortización." },
+  { id: "emergencia", key: "safe", label: "Fondo de emergencia", d: "Tu colchón ideal según tus gastos y tu situación." },
+  { id: "presupuesto", key: "pie", label: "Presupuesto 50/30/20", d: "Reparte tu sueldo en necesidades, deseos y ahorro." },
+  { id: "deuda", key: "chain", label: "Salir de deudas", d: "Cuánto tardas en liquidar una deuda y cuánto te cuesta." }];
+function carousel(M) {
+  const cv = $("#hsel"); if (!cv) return; const s = stage(cv, { pos: [0, 2.4, 11.5], target: [0, .1, 0], tilt: .15 }); if (!s) return;
+  $(".home-sel").classList.add("on3d");
+  const car = new Carousel3D(s, M, ITEMS, (i, user, same) => { const it = ITEMS[i]; $("#hs-t").textContent = it.label; $("#hs-d").textContent = it.d; $("#hs-a").href = "herramientas.html#" + it.id; if (user && same) location.href = "herramientas.html#" + it.id; });
+  $$(".home-sel .sel-arrow").forEach(b => b.addEventListener("click", () => car.select(car.idx + +b.dataset.dir, true)));
+}
 
 /* ---------- vistazo al pasar por las lecciones ---------- */
 const peek = $("#peek");
@@ -171,10 +169,16 @@ if (peek && matchMedia("(hover:hover)").matches && window.CAP && CAP.art) {
 const letter = $("#letter");
 if (letter && !RM) { letter.addEventListener("pointermove", e => { const r = letter.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5; letter.style.transform = `perspective(900px) rotateY(${dx * 10}deg) rotateX(${-dy * 10}deg) rotate(1deg)`; }); letter.addEventListener("pointerleave", () => letter.style.transform = ""); }
 
-/* ---------- bucle de scroll ---------- */
+/* ---------- scroll ---------- */
 const onScroll = () => { updStory(); updMani(); updRoute(); updInfl(); };
 addEventListener("scroll", onScroll, { passive: true });
-addEventListener("resize", () => { sizeRoute(); onScroll(); calcTM(); });
+addEventListener("resize", () => { sizeRoute(); onScroll(); });
 sizeRoute(); onScroll();
 addEventListener("load", () => { sizeRoute(); onScroll(); window.ScrollTrigger && ScrollTrigger.refresh(); });
-initGL();
+
+/* ---------- arranque 3D ---------- */
+models().then(M => {
+  hero(M); inflation3D(M); carousel(M);
+  const tcv = $("#tm-cv");
+  if (tcv) { const s = stage(tcv, { pos: [0, 3.4, 10], target: [0, 1.5, 0], tilt: .35 }); if (s) { tmChart = new Bars3D(s, M, { coins: true }); $(".tm-viz").classList.add("on3d"); calcTM(); } }
+}).catch(e => { console.warn("3D no disponible", e); document.documentElement.classList.add("no-webgl"); });

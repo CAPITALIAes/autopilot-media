@@ -173,7 +173,7 @@ function home() {
         <div class="tm-res"><span>Resultado estimado</span><b id="tm-tot">0 €</b><small><span id="tm-ap"></span> aportados · <span id="tm-in"></span> de intereses</small></div>
         <p class="note muted">Simulación educativa con capitalización mensual y rentabilidad constante. No es una previsión: los mercados suben y bajan, y no incluye comisiones ni impuestos.</p>
       </div>
-      <div class="tm-viz" id="tm-viz" role="img" aria-label="Columnas de crecimiento por quinquenio"></div>
+      <div class="tm-viz" role="img" aria-label="Pilas de monedas: crecimiento por quinquenio"><div id="tm-viz"></div><canvas id="tm-cv" aria-hidden="true"></canvas></div>
     </div>
   </div>
 </section>
@@ -181,7 +181,7 @@ function home() {
 <section class="infl" id="inflacion" aria-label="El efecto de la inflación">
   <div class="infl-pin">
     <div class="infl-txt"><p class="eyebrow">Inflación</p><h2 class="d-l">Tus 100 €<br>se <span class="serif">encogen</span></h2><p class="lead muted">Con una inflación del 3 % anual, esto es lo que compran 100 € guardados en un cajón con el paso de los años.</p></div>
-    <div class="infl-viz"><div class="infl-coin"><span id="if-v">100 €</span><small id="if-y">Hoy</small></div></div>
+    <div class="infl-viz"><canvas id="if-cv" aria-hidden="true"></canvas><div class="infl-coin"><span id="if-v">100 €</span><small id="if-y">Hoy</small></div></div>
     <div class="infl-scale" aria-hidden="true"><span>Hoy</span><span>10 años</span><span>20 años</span><span>30 años</span></div>
   </div>
 </section>
@@ -199,8 +199,9 @@ function home() {
 <section class="band on-cobalt" id="herramientas">
   <div class="wrap">
     <div class="sec-head"><div><p class="eyebrow">Herramientas</p><h2 class="d-l" data-lines>Haz tus<br>propias cuentas</h2></div><a class="btn light" href="herramientas.html">Todas las herramientas <span class="ar">→</span></a></div>
-    <div class="grid g3 tools">
-      ${tools.map(([id, h, p, a], i) => `<a class="tile rv" data-d="${(i % 3) * .08}" href="herramientas.html#${id}"><div class="art"><canvas data-art="${a}" data-seed="${i + 21}" aria-hidden="true"></canvas></div><h3>${h}</h3><p>${p}</p><span class="go">Abrir <b>→</b></span></a>`).join("")}
+    <div class="home-sel"><canvas id="hsel" aria-hidden="true"></canvas>
+      <div class="hs-ui"><button class="sel-arrow" data-dir="-1" aria-label="Anterior">←</button><div class="hs-info" aria-live="polite"><h3 class="d-m" id="hs-t">${tools[0][1]}</h3><p id="hs-d">${tools[0][2]}</p><a class="btn light" id="hs-a" href="herramientas.html#${tools[0][0]}">Abrir el simulador <span class="ar">→</span></a></div><button class="sel-arrow" data-dir="1" aria-label="Siguiente">→</button></div>
+      <ul class="hs-list">${tools.map(([id, h]) => `<li><a href="herramientas.html#${id}">${h}</a></li>`).join("")}</ul>
     </div>
   </div>
 </section>
@@ -239,19 +240,19 @@ function home() {
 }
 
 /* ================= INTERIOR PAGES ================= */
-function phero(eyebrow, title, lead, art = "spiral", seed = 5, crumbs = "") {
-  return `<section class="phero" data-hero><canvas class="bg" data-art="${art}" data-seed="${seed}" aria-hidden="true"></canvas><div class="wrap">${crumbs}<p class="eyebrow">${eyebrow}</p><h1 class="d-xl" data-lines data-delay="350">${title}</h1>${lead ? `<p class="lead rv" data-d=".4">${lead}</p>` : ""}</div></section>`;
+function phero(eyebrow, title, lead, art = "spiral", seed = 5, crumbs = "", obj = "") {
+  return `<section class="phero${obj ? " has3d" : ""}" data-hero><canvas class="bg" data-art="${art}" data-seed="${seed}" aria-hidden="true"></canvas>${obj ? `<div class="p3d" aria-hidden="true"><canvas data-3d="${obj}"></canvas></div>` : ""}<div class="wrap">${crumbs}<p class="eyebrow">${eyebrow}</p><h1 class="d-xl" data-lines data-delay="350">${title}</h1>${lead ? `<p class="lead rv" data-d=".4">${lead}</p>` : ""}</div></section>`;
 }
 
 function academia() {
   const { r, html } = head({ path: "academia.html", title: "Academia CAPITALIA — Lecciones de educación financiera gratis", desc: "Lecciones gratuitas de finanzas personales en español: presupuesto, fondo de emergencia, interés compuesto, inflación, TAE, fondos indexados, hipotecas y estafas.",
     extra: ld({ "@context": "https://schema.org", "@type": "ItemList", name: "Academia CAPITALIA", itemListElement: LESSONS.map((l, i) => ({ "@type": "ListItem", position: i + 1, url: `${BASE}/academia/${l.slug}.html`, name: l.title })) }) });
   const cats = ["Todas", "Entender", "Proteger", "Crecer"];
-  write("academia.html", html + `<main id="main">${phero("Academia", "Aprende<br>a tu ritmo", "Ocho lecciones de diez minutos, ordenadas para que cada una se apoye en la anterior. Todas gratuitas, sin registro.", "spiral", 9)}
+  write("academia.html", html + `<main id="main">${phero("Academia", "Aprende<br>a tu ritmo", "Ocho lecciones de diez minutos, ordenadas para que cada una se apoye en la anterior. Todas gratuitas, sin registro.", "spiral", 9, "", "stairs")}
 <section class="band"><div class="wrap">
   <div class="filters" role="group" aria-label="Filtrar por bloque">${cats.map((c, i) => `<button class="chip${i ? "" : " on"}" data-f="${c}" aria-pressed="${i ? "false" : "true"}">${c}</button>`).join("")}</div>
   <div class="grid g3" id="lgrid">${LESSONS.map((l, i) => `<a class="tile rv" data-cat="${l.cat}" data-d="${(i % 3) * .08}" href="academia/${l.slug}.html"><div class="art"><canvas data-art="${l.art}" data-seed="${i + 11}" aria-hidden="true"></canvas></div><span class="tag">${l.cat} · ${l.min} min</span><h3>${esc(l.title)}</h3><p>${esc(l.desc)}</p><span class="go">Leer <b>→</b></span></a>`).join("")}</div>
-</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));window.ScrollTrigger&&ScrollTrigger.refresh()}))})</script>`));
+</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));window.ScrollTrigger&&ScrollTrigger.refresh()}))})</script><script type="module" src="assets/p3d.js"></script>`));
 
   LESSONS.forEach((l, i) => {
     const path = `academia/${l.slug}.html`;
@@ -260,7 +261,7 @@ function academia() {
         { "@type": "Article", headline: l.title, description: l.desc, inLanguage: "es-ES", datePublished: "2026-12-03", dateModified: TODAY, mainEntityOfPage: `${BASE}/${path}`, image: `${BASE}/assets/og.png`, author: { "@id": BASE + "/#org" }, publisher: { "@id": BASE + "/#org" }, articleSection: l.cat, timeRequired: `PT${l.min}M` },
         { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Inicio", item: BASE + "/" }, { "@type": "ListItem", position: 2, name: "Academia", item: BASE + "/academia.html" }, { "@type": "ListItem", position: 3, name: l.title, item: `${BASE}/${path}` }] }, ORG] }) });
     const prev = LESSONS[i - 1], next = LESSONS[i + 1];
-    const body = `<div class="progress-bar" aria-hidden="true"></div><main id="main">${phero(`${l.cat} · ${l.min} min de lectura`, l.title.replace(/: /, ":<br>"), l.lead, l.art, i + 11, `<nav class="crumbs" aria-label="Ruta"><a href="../index.html">Inicio</a> / <a href="../academia.html">Academia</a></nav>`)}
+    const body = `<div class="progress-bar" aria-hidden="true"></div><main id="main">${phero(`${l.cat} · ${l.min} min de lectura`, l.title.replace(/: /, ":<br>"), l.lead, l.art, i + 11, `<nav class="crumbs" aria-label="Ruta"><a href="../index.html">Inicio</a> / <a href="../academia.html">Academia</a></nav>`, l.art)}
 <div class="art-layout">
   <aside class="toc" aria-label="En esta lección"><b>En esta lección</b>${l.sections.map(([id, h]) => `<a href="#${id}">${h}</a>`).join("")}</aside>
   <article class="prose">
@@ -275,7 +276,7 @@ function academia() {
 </div></section>
 <section class="band nl" style="padding-block:90px"><div class="wrap" style="max-width:820px"><h2 class="d-l" style="margin-bottom:20px">Una idea financiera cada lunes</h2>${nlBlock(r, "nl-" + i)}</div></section>
 </main>`;
-    write(path, html + body + foot(r));
+    write(path, html + body + foot(r, `<script type="module" src="../assets/p3d.js"></script>`));
   });
 }
 
@@ -288,34 +289,40 @@ function herramientas() {
   <div class="tool-r">${out}<p class="note muted">${note}</p></div>
 </div></section>`;
   const F = (id, label, min, max, step, val) => `<div class="field"><label for="${id}">${label} <output id="${id}-o"></output></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
-  const body = `<main id="main">${phero("Herramientas", "Haz tus<br>propias cuentas", "Seis calculadoras con fórmulas estándar y supuestos a la vista. Tus datos no salen de tu navegador.", "grid", 31)}
+  const body = `<main id="main">
+<section class="sel3d on-dark" aria-label="Elige un simulador">
+  <div class="sel-copy"><p class="eyebrow">Herramientas</p><h1 class="d-xl" data-lines data-delay="350">Elige tu<br><span class="serif">simulador</span></h1><p class="lead muted">Seis calculadoras con fórmulas estándar y supuestos a la vista. Gira el carrusel o elige abajo. Tus datos no salen de tu navegador.</p></div>
+  <div class="sel-stage"><canvas id="sel-cv" aria-hidden="true"></canvas></div>
+  <div class="sel-ui"><button class="sel-arrow" data-dir="-1" aria-label="Simulador anterior">←</button><div class="sel-info" aria-live="polite"><span id="sel-n">01 / 06</span><h2 class="d-m" id="sel-t">Interés compuesto</h2><p id="sel-d"></p><a class="btn" href="#calc">Abrir simulador <span class="ar">↓</span></a></div><button class="sel-arrow" data-dir="1" aria-label="Simulador siguiente">→</button></div>
+</section>
+<div id="calc"></div>
 <nav class="tool-nav" aria-label="Calculadoras"><a href="#compuesto">Interés compuesto</a><a href="#inflacion">Inflación</a><a href="#hipoteca">Hipoteca</a><a href="#emergencia">Fondo de emergencia</a><a href="#presupuesto">Presupuesto</a><a href="#deuda">Deudas</a></nav>
 ${T("compuesto", "Calculadora 1", "Interés compuesto", "Calcula cuánto puede crecer un ahorro con aportaciones periódicas y una rentabilidad anual supuesta.",
   F("c-ini", "Capital inicial", 0, 100000, 500, 2000) + F("c-mes", "Aportación mensual", 0, 2000, 25, 150) + F("c-tasa", "Rentabilidad anual supuesta", 0, 12, .5, 5) + F("c-anos", "Años", 1, 45, 1, 25),
-  `<div class="big-out"><span>Valor final estimado</span><b id="c-res"></b><div class="kv"><span>Aportado <b id="c-ap"></b></span><span>Intereses <b id="c-in"></b></span></div></div><div class="chart" id="c-chart"></div>`,
+  `<div class="big-out"><span>Valor final estimado</span><b id="c-res"></b><div class="kv"><span>Aportado <b id="c-ap"></b></span><span>Intereses <b id="c-in"></b></span></div></div><div class="chart chart3d" id="c-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div>`,
   "Capitalización mensual y rentabilidad constante. Las rentabilidades reales varían, pueden ser negativas y no están garantizadas. No incluye comisiones ni impuestos.")}
 ${T("inflacion", "Calculadora 2", "Inflación", "Descubre cuánto poder de compra pierde una cantidad de dinero que no rinde nada.",
   F("i-cap", "Cantidad", 1000, 100000, 1000, 10000) + F("i-inf", "Inflación anual supuesta", 0, 10, .5, 3) + F("i-anos", "Años", 1, 40, 1, 20),
-  `<div class="big-out"><span>Poder de compra al final</span><b id="i-res"></b><div class="kv"><span>Pérdida <b id="i-loss"></b></span><span>Necesitarás <b id="i-need"></b> para comprar lo mismo</span></div></div><div class="chart" id="i-chart"></div>`,
+  `<div class="big-out"><span>Poder de compra al final</span><b id="i-res"></b><div class="kv"><span>Pérdida <b id="i-loss"></b></span><span>Necesitarás <b id="i-need"></b> para comprar lo mismo</span></div></div><div class="chart chart3d" id="i-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div>`,
   "Inflación constante. El INE publica cada mes el IPC, la medida oficial de la inflación en España.")}
 ${T("hipoteca", "Calculadora 3", "Hipoteca", "Calcula la cuota mensual con el sistema francés, el habitual en España, y cuánto pagarás en intereses.",
   F("h-cap", "Importe del préstamo", 30000, 600000, 5000, 150000) + F("h-tipo", "Tipo de interés anual", 0, 8, .05, 3) + F("h-anos", "Plazo en años", 5, 40, 1, 25),
-  `<div class="big-out"><span>Cuota mensual</span><b id="h-res"></b><div class="kv"><span>Intereses totales <b id="h-int"></b></span><span>Total a pagar <b id="h-tot"></b></span></div></div><div class="chart" id="h-chart"></div><details class="amort"><summary>Ver cuadro de amortización anual</summary><div class="scroll"><table><thead><tr><th>Año</th><th class="n">Cuotas</th><th class="n">Intereses</th><th class="n">Capital</th><th class="n">Pendiente</th></tr></thead><tbody id="h-tab"></tbody></table></div></details>`,
+  `<div class="big-out"><span>Cuota mensual</span><b id="h-res"></b><div class="kv"><span>Intereses totales <b id="h-int"></b></span><span>Total a pagar <b id="h-tot"></b></span></div></div><div class="chart chart3d" id="h-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div><details class="amort"><summary>Ver cuadro de amortización anual</summary><div class="scroll"><table><thead><tr><th>Año</th><th class="n">Cuotas</th><th class="n">Intereses</th><th class="n">Capital</th><th class="n">Pendiente</th></tr></thead><tbody id="h-tab"></tbody></table></div></details>`,
   "Tipo constante durante todo el plazo (equivalente a una hipoteca fija). No incluye seguros, comisiones, impuestos ni gastos de compraventa.")}
 ${T("emergencia", "Calculadora 4", "Fondo de emergencia", "Calcula tu colchón objetivo según tus gastos esenciales y tu estabilidad de ingresos, y cuánto tardarás en reunirlo.",
   F("e-gas", "Gastos esenciales al mes", 300, 5000, 50, 1200) + F("e-mes", "Meses de cobertura", 3, 12, 1, 6) + F("e-aho", "Lo que puedes ahorrar al mes", 25, 2000, 25, 200) + F("e-ya", "Lo que ya tienes ahorrado", 0, 30000, 250, 1000),
-  `<div class="big-out"><span>Tu objetivo</span><b id="e-res"></b><div class="kv"><span>Te faltan <b id="e-falta"></b></span><span>Lo tendrás en <b id="e-t"></b></span></div></div><div class="meter"><i id="e-bar"></i></div>`,
+  `<div class="big-out"><span>Tu objetivo</span><b id="e-res"></b><div class="kv"><span>Te faltan <b id="e-falta"></b></span><span>Lo tendrás en <b id="e-t"></b></span></div></div><div class="meter"><i id="e-bar"></i></div><div class="chart chart3d tall" id="e-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div>`,
   "Referencia habitual: de 3 a 6 meses de gastos esenciales; más si tus ingresos son variables o tienes personas a tu cargo.")}
 ${T("presupuesto", "Calculadora 5", "Presupuesto 50/30/20", "Reparte tus ingresos netos mensuales en necesidades, deseos y ahorro, y adapta los porcentajes a tu realidad.",
   F("p-ing", "Ingresos netos al mes", 500, 8000, 50, 1800) + F("p-nec", "Necesidades (%)", 30, 80, 5, 50) + F("p-aho", "Ahorro (%)", 5, 40, 5, 20),
-  `<div class="pie-wrap"><svg id="p-pie" viewBox="0 0 200 200" role="img" aria-label="Reparto del presupuesto"></svg><div class="kv col" id="p-kv"></div></div>`,
+  `<div class="chart chart3d tall" id="p-chart"><div class="fb"><svg id="p-pie" viewBox="0 0 200 200" role="img" aria-label="Reparto del presupuesto"></svg></div><canvas aria-hidden="true"></canvas></div><div class="kv col" id="p-kv"></div>`,
   "Los deseos son lo que queda tras necesidades y ahorro. Si tu vivienda supera el 35–40 % del sueldo, prueba un 60/20/20 o un 70/10/20.")}
 ${T("deuda", "Calculadora 6", "Salir de deudas", "Calcula cuántos meses tardarás en liquidar una deuda con una cuota fija y cuánto pagarás en intereses.",
   F("d-cap", "Deuda pendiente", 500, 50000, 250, 5000) + F("d-tae", "Interés anual aproximado", 1, 30, .5, 20) + F("d-cuota", "Cuota mensual", 25, 2000, 25, 200),
-  `<div class="big-out"><span>Tiempo hasta liquidarla</span><b id="d-res"></b><div class="kv"><span>Intereses totales <b id="d-int"></b></span><span>Total pagado <b id="d-tot"></b></span></div></div><div class="chart" id="d-chart"></div>`,
+  `<div class="big-out"><span>Tiempo hasta liquidarla</span><b id="d-res"></b><div class="kv"><span>Intereses totales <b id="d-int"></b></span><span>Total pagado <b id="d-tot"></b></span></div></div><div class="chart chart3d" id="d-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div>`,
   "Cálculo con interés mensual constante sobre el saldo pendiente. Si la cuota no cubre los intereses, la deuda nunca baja: es la trampa de las tarjetas revolving.")}
 </main>`;
-  write("herramientas.html", html + body + foot(r, `<script src="assets/tools.js" defer></script>`));
+  write("herramientas.html", html + body + foot(r, `<script src="assets/tools.js" defer></script><script type="module" src="assets/tools3d.js"></script>`));
 }
 
 function glosario() {
@@ -324,33 +331,33 @@ function glosario() {
   const L0 = t => t[0].toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const letters = [...new Set(GLOSSARY.map(([t]) => L0(t)))].sort();
   const slug = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
-  write("glosario.html", html + `<main id="main">${phero("Glosario", "Palabras<br>que conviene<br>dominar", `${GLOSSARY.length} términos financieros, cada uno en una frase.`, "rings", 41)}
+  write("glosario.html", html + `<main id="main">${phero("Glosario", "Palabras<br>que conviene<br>dominar", `${GLOSSARY.length} términos financieros, cada uno en una frase.`, "rings", 41, "", "coin")}
 <section class="band"><div class="wrap">
   <div class="gl-tools"><label class="sr" for="gq">Buscar término</label><input class="inp" id="gq" type="search" placeholder="Buscar: TAE, Euríbor, inflación…" autocomplete="off"><nav class="az" aria-label="Letras">${letters.map(l => `<a href="#l-${l}">${l}</a>`).join("")}</nav></div>
   <p class="muted" id="gcount" role="status"></p>
   <div class="gl-list">${letters.map(L => `<div class="gl-sec" id="l-${L}"><h2 class="d-l">${L}</h2><dl>${GLOSSARY.filter(([t]) => L0(t) === L).map(([t, d]) => `<div class="gl-it" id="${slug(t)}"><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl></div>`).join("")}</div>
-</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("gq"),it=[...document.querySelectorAll(".gl-it")],secs=[...document.querySelectorAll(".gl-sec")],c=document.getElementById("gcount");const n=s=>s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");q.addEventListener("input",()=>{const v=n(q.value.trim());let k=0;it.forEach(e=>{const m=!v||n(e.textContent).includes(v);e.hidden=!m;if(m)k++});secs.forEach(s=>s.hidden=![...s.querySelectorAll(".gl-it")].some(e=>!e.hidden));c.textContent=v?k+" resultado"+(k===1?"":"s"):"";window.ScrollTrigger&&ScrollTrigger.refresh()})})</script>`));
+</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("gq"),it=[...document.querySelectorAll(".gl-it")],secs=[...document.querySelectorAll(".gl-sec")],c=document.getElementById("gcount");const n=s=>s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");q.addEventListener("input",()=>{const v=n(q.value.trim());let k=0;it.forEach(e=>{const m=!v||n(e.textContent).includes(v);e.hidden=!m;if(m)k++});secs.forEach(s=>s.hidden=![...s.querySelectorAll(".gl-it")].some(e=>!e.hidden));c.textContent=v?k+" resultado"+(k===1?"":"s"):"";window.ScrollTrigger&&ScrollTrigger.refresh()})})</script><script type="module" src="assets/p3d.js"></script>`));
 }
 
 function newsletter() {
   const { r, html } = head({ path: "newsletter.html", title: "La Carta de CAPITALIA — Newsletter semanal de educación financiera", desc: "Newsletter gratuita cada lunes: un concepto financiero explicado, una cifra que importa y un hábito para la semana. Cinco minutos de lectura." });
-  write("newsletter.html", html + `<main id="main">${phero("Newsletter", "Una idea<br>financiera<br>cada lunes", "Un concepto explicado, una cifra que importa y un hábito para la semana. Cinco minutos de lectura, gratis y con baja en un clic.", "rings", 51)}
+  write("newsletter.html", html + `<main id="main">${phero("Newsletter", "Una idea<br>financiera<br>cada lunes", "Un concepto explicado, una cifra que importa y un hábito para la semana. Cinco minutos de lectura, gratis y con baja en un clic.", "rings", 51, "", "tag")}
 <section class="band nl"><div class="wrap nl-grid"><div><h2 class="d-l" style="margin-bottom:24px">Suscríbete</h2>${nlBlock(r, "nl-page")}
   <ul class="checks"><li>Cada lunes por la mañana</li><li>Sin publicidad ni productos</li><li>Datos de fuentes oficiales</li><li>Baja respondiendo «BAJA»</li></ul></div>
   <article class="letter" aria-label="Última edición"><small id="ed-date">La Carta · Edición nº 1</small><h3 class="d-m" id="ed-title">Paga primero a tu yo del futuro</h3><p id="ed-body">Programa una transferencia automática a tu cuenta de ahorro el mismo día que cobras. Lo que no ves, no lo gastas.</p><ul id="ed-list"><li><b>Concepto:</b> el ahorro automático</li><li><b>Cifra:</b> 3 a 6 meses de gastos, el colchón de referencia</li><li><b>Hábito:</b> revisa hoy tus suscripciones</li></ul><span class="stamp">C</span></article>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap"><p class="eyebrow">Archivo</p><h2 class="d-l" style="margin-bottom:30px">Ediciones anteriores</h2><div class="archive acc" id="archive"><p class="muted">Cargando…</p></div></div></section>
-</main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const A=document.getElementById("archive");fetch("data/ediciones.json",{cache:"no-store"}).then(r=>r.json()).then(eds=>{eds.sort((a,b)=>b.numero-a.numero);A.textContent="";if(!eds.length){A.textContent="Pronto publicaremos aquí las ediciones.";return}const t=(id,txt)=>{document.getElementById(id).textContent=txt};const L=eds[0];t("ed-date","La Carta · Edición nº "+L.numero+" · "+L.fecha);t("ed-title",L.titulo);t("ed-body",L.resumen);const ul=document.getElementById("ed-list");ul.textContent="";(L.puntos||[]).forEach(p=>{const li=document.createElement("li");li.textContent=p;ul.appendChild(li)});eds.forEach(e=>{const d=document.createElement("details");const s=document.createElement("summary");s.textContent="Nº "+e.numero+" · "+e.titulo+" · "+e.fecha;d.appendChild(s);String(e.cuerpo||e.resumen||"").split(/\\n\\n+/).forEach(par=>{const p=document.createElement("p");p.textContent=par;d.appendChild(p)});A.appendChild(d)})}).catch(()=>{A.textContent="No se ha podido cargar el archivo."})})</script>`));
+</main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const A=document.getElementById("archive");fetch("data/ediciones.json",{cache:"no-store"}).then(r=>r.json()).then(eds=>{eds.sort((a,b)=>b.numero-a.numero);A.textContent="";if(!eds.length){A.textContent="Pronto publicaremos aquí las ediciones.";return}const t=(id,txt)=>{document.getElementById(id).textContent=txt};const L=eds[0];t("ed-date","La Carta · Edición nº "+L.numero+" · "+L.fecha);t("ed-title",L.titulo);t("ed-body",L.resumen);const ul=document.getElementById("ed-list");ul.textContent="";(L.puntos||[]).forEach(p=>{const li=document.createElement("li");li.textContent=p;ul.appendChild(li)});eds.forEach(e=>{const d=document.createElement("details");const s=document.createElement("summary");s.textContent="Nº "+e.numero+" · "+e.titulo+" · "+e.fecha;d.appendChild(s);String(e.cuerpo||e.resumen||"").split(/\\n\\n+/).forEach(par=>{const p=document.createElement("p");p.textContent=par;d.appendChild(p)});A.appendChild(d)})}).catch(()=>{A.textContent="No se ha podido cargar el archivo."})})</script><script type="module" src="assets/p3d.js"></script>`));
 }
 
 function sobre() {
   const { r, html } = head({ path: "sobre.html", title: "Sobre CAPITALIA — Educación financiera independiente", desc: "Qué es CAPITALIA, cómo trabajamos y nuestros principios: claridad, fuentes oficiales, independencia y cero promesas de rentabilidad." });
   const P = [["Claridad", "Si no se entiende a la primera, lo reescribimos. Sin jerga y con ejemplos con números."], ["Fuentes oficiales", "Cifras del INE, Banco de España, CNMV y Agencia Tributaria. Si una cifra no se puede comprobar, no se publica."], ["Independencia", "No vendemos productos financieros ni cobramos por recomendarlos."], ["Cero promesas", "Nadie sabe qué hará el mercado mañana. Enseñamos criterio, no atajos."]];
-  write("sobre.html", html + `<main id="main">${phero("Sobre CAPITALIA", "Criterio,<br>no <span class='serif'>atajos</span>", "CAPITALIA es un proyecto de educación financiera en español para personas que quieren entender su dinero y decidir por sí mismas.", "spiral", 61)}
+  write("sobre.html", html + `<main id="main">${phero("Sobre CAPITALIA", "Criterio,<br>no <span class='serif'>atajos</span>", "CAPITALIA es un proyecto de educación financiera en español para personas que quieren entender su dinero y decidir por sí mismas.", "spiral", 61, "", "coin")}
 <section class="band"><div class="wrap"><p class="mani" id="mani">Creemos que entender el dinero no debería depender de tener un amigo banquero. Por eso explicamos las finanzas personales con la misma calma con la que se explica una receta: ingredientes, pasos y errores habituales.</p></div></section>
 <section class="band on-dark"><div class="wrap"><p class="eyebrow">Principios</p><h2 class="d-l" style="margin-bottom:50px">Cómo trabajamos</h2><div class="grid g4">${P.map(([h, p], i) => `<div class="princ rv" data-d="${i * .08}"><span class="pn-n">${i + 1}</span><h3 class="d-s">${h}</h3><p class="muted">${p}</p></div>`).join("")}</div></div></section>
 <section class="band"><div class="wrap two-col"><div><p class="eyebrow">Síguenos</p><h2 class="d-l">Píldoras cada semana</h2></div><div class="soc-big"><a href="${SOC.ig}" rel="me noopener">Instagram <span>@capitalia.es →</span></a><a href="${SOC.tt}" rel="me noopener">TikTok <span>@capitalia02 →</span></a><a href="${SOC.yt}" rel="me noopener">YouTube <span>CAPITALIA →</span></a></div></div></section>
-</main>` + foot(r));
+</main>` + foot(r, `<script type="module" src="assets/p3d.js"></script>`));
 }
 
 function enlaces() {

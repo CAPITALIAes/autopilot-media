@@ -101,7 +101,7 @@
         <div class="tm-res"><span>Resultado estimado</span><b id="tm-tot">0 €</b><small><span id="tm-ap"></span> aportados · <span id="tm-in"></span> de intereses</small></div>
         <p class="note muted">Simulación educativa con capitalización mensual y rentabilidad constante. No es una previsión: los mercados suben y bajan, y no incluye comisiones ni impuestos.</p>
       </div>
-      <div class="tm-viz" id="tm-viz" role="img" aria-label="Columnas de crecimiento por quinquenio"></div>
+      <div class="tm-viz" role="img" aria-label="Pilas de monedas: crecimiento por quinquenio"><div id="tm-viz"></div><canvas id="tm-cv" aria-hidden="true"></canvas></div>
     </div>
   </div>
 </section>
@@ -109,7 +109,7 @@
 <section class="infl" id="inflacion" aria-label="El efecto de la inflación">
   <div class="infl-pin">
     <div class="infl-txt"><p class="eyebrow">Inflación</p><h2 class="d-l">Tus 100 €<br>se <span class="serif">encogen</span></h2><p class="lead muted">Con una inflación del 3 % anual, esto es lo que compran 100 € guardados en un cajón con el paso de los años.</p></div>
-    <div class="infl-viz"><div class="infl-coin"><span id="if-v">100 €</span><small id="if-y">Hoy</small></div></div>
+    <div class="infl-viz"><canvas id="if-cv" aria-hidden="true"></canvas><div class="infl-coin"><span id="if-v">100 €</span><small id="if-y">Hoy</small></div></div>
     <div class="infl-scale" aria-hidden="true"><span>Hoy</span><span>10 años</span><span>20 años</span><span>30 años</span></div>
   </div>
 </section>
@@ -127,8 +127,9 @@
 <section class="band on-cobalt" id="herramientas">
   <div class="wrap">
     <div class="sec-head"><div><p class="eyebrow">Herramientas</p><h2 class="d-l" data-lines>Haz tus<br>propias cuentas</h2></div><a class="btn light" href="herramientas.html">Todas las herramientas <span class="ar">→</span></a></div>
-    <div class="grid g3 tools">
-      <a class="tile rv" data-d="0" href="herramientas.html#compuesto"><div class="art"><canvas data-art="bars" data-seed="21" aria-hidden="true"></canvas></div><h3>Interés compuesto</h3><p>Cuánto puede crecer tu ahorro con aportaciones periódicas.</p><span class="go">Abrir <b>→</b></span></a><a class="tile rv" data-d="0.08" href="herramientas.html#inflacion"><div class="art"><canvas data-art="wave" data-seed="22" aria-hidden="true"></canvas></div><h3>Inflación</h3><p>Lo que pierde tu dinero parado con los años.</p><span class="go">Abrir <b>→</b></span></a><a class="tile rv" data-d="0.16" href="herramientas.html#hipoteca"><div class="art"><canvas data-art="house" data-seed="23" aria-hidden="true"></canvas></div><h3>Hipoteca</h3><p>Cuota mensual, intereses totales y cuadro de amortización.</p><span class="go">Abrir <b>→</b></span></a><a class="tile rv" data-d="0" href="herramientas.html#emergencia"><div class="art"><canvas data-art="shield" data-seed="24" aria-hidden="true"></canvas></div><h3>Fondo de emergencia</h3><p>Tu colchón ideal según tus gastos y tu situación.</p><span class="go">Abrir <b>→</b></span></a><a class="tile rv" data-d="0.08" href="herramientas.html#presupuesto"><div class="art"><canvas data-art="pie" data-seed="25" aria-hidden="true"></canvas></div><h3>Presupuesto 50/30/20</h3><p>Reparte tu sueldo en necesidades, deseos y ahorro.</p><span class="go">Abrir <b>→</b></span></a><a class="tile rv" data-d="0.16" href="herramientas.html#deuda"><div class="art"><canvas data-art="grid" data-seed="26" aria-hidden="true"></canvas></div><h3>Salir de deudas</h3><p>Cuánto tardas en liquidar una deuda y cuánto te cuesta.</p><span class="go">Abrir <b>→</b></span></a>
+    <div class="home-sel"><canvas id="hsel" aria-hidden="true"></canvas>
+      <div class="hs-ui"><button class="sel-arrow" data-dir="-1" aria-label="Anterior">←</button><div class="hs-info" aria-live="polite"><h3 class="d-m" id="hs-t">Interés compuesto</h3><p id="hs-d">Cuánto puede crecer tu ahorro con aportaciones periódicas.</p><a class="btn light" id="hs-a" href="herramientas.html#compuesto">Abrir el simulador <span class="ar">→</span></a></div><button class="sel-arrow" data-dir="1" aria-label="Siguiente">→</button></div>
+      <ul class="hs-list"><li><a href="herramientas.html#compuesto">Interés compuesto</a></li><li><a href="herramientas.html#inflacion">Inflación</a></li><li><a href="herramientas.html#hipoteca">Hipoteca</a></li><li><a href="herramientas.html#emergencia">Fondo de emergencia</a></li><li><a href="herramientas.html#presupuesto">Presupuesto 50/30/20</a></li><li><a href="herramientas.html#deuda">Salir de deudas</a></li></ul>
     </div>
   </div>
 </section>
