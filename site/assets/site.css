@@ -320,3 +320,5 @@ section:has(> .marq:only-child){padding-bottom:clamp(26px,4vw,56px)}
   .p3d{width:min(40vw,600px)}
 }
 .sheet .soc a{display:inline-flex;align-items:center;min-height:44px}
+.cr-hint{text-align:center;font:500 13px Inter;letter-spacing:.04em;opacity:.6;margin-top:14px}
+.cr-it .cr-name{transition:opacity .3s}.cr-it.back .cr-name{opacity:0}

@@ -5,8 +5,12 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FINE=matchMedia("(hover:hover) and (pointer:fine)").matches;
 const root=document.documentElement;root.classList.remove("no-js");if(RM)root.classList.add("rm");
-const G=window.gsap,ST=window.ScrollTrigger;
-if(G&&ST)G.registerPlugin(ST);
+const G=window.gsap;
+/* disparadores "al entrar en pantalla" con IntersectionObserver: sin bucles por fotograma */
+const inView=(el,fn,pct=90)=>{if(typeof el==="string")el=document.querySelector(el);if(!el)return;const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();fn()}},{rootMargin:`0px 0px -${100-pct}% 0px`});io.observe(el)};
+const ST={create:({trigger,start,onEnter})=>inView(trigger,onEnter,parseInt(String(start).split(" ")[1])||90)};
+const tw=(el,vars)=>{const st=vars.scrollTrigger;delete vars.scrollTrigger;const t=G.to(el,{...vars,paused:true});ST.create({trigger:st.trigger,start:st.start,onEnter:()=>t.play()})};
+const twf=(el,vars)=>{const st=vars.scrollTrigger;delete vars.scrollTrigger;const t=G.from(el,{...vars,paused:true});ST.create({trigger:st.trigger,start:st.start,onEnter:()=>t.play()})};
 window.CAP=window.CAP||{};
 
 /* ---------- smooth scroll ---------- */
@@ -61,10 +65,9 @@ if(G&&ST&&!RM){
     if(el.closest("[data-hero]"))setTimeout(play,el.dataset.delay?+el.dataset.delay:300);
     else ST.create({trigger:el,start:"top 92%",once:true,onEnter:play});
   });
-  $$(".rv").forEach(el=>G.to(el,{opacity:1,y:0,duration:1.2,ease:"expo.out",delay:+(el.dataset.d||0),scrollTrigger:{trigger:el,start:"top 90%",once:true}}));
-  $$("[data-par]").forEach(el=>G.to(el,{yPercent:+el.dataset.par,ease:"none",scrollTrigger:{trigger:el.parentElement,start:"top bottom",end:"bottom top",scrub:true}}));
-  /* footer word */
-  $$(".foot .word span").forEach((s,i)=>G.from(s,{yPercent:100,opacity:0,duration:1.2,ease:"expo.out",delay:i*.05,scrollTrigger:{trigger:".foot .word",start:"top 95%",once:true}}));
+  $$(".rv").forEach(el=>tw(el,{opacity:1,y:0,duration:1.2,ease:"expo.out",delay:+(el.dataset.d||0),scrollTrigger:{trigger:el,start:"top 90%",once:true}}));
+    /* footer word */
+  $$(".foot .word span").forEach((s,i)=>twf(s,{yPercent:100,opacity:0,duration:1.2,ease:"expo.out",delay:i*.05,scrollTrigger:{trigger:".foot .word",start:"top 95%",once:true}}));
   /* counters */
   $$("[data-count]").forEach(el=>{const end=+el.dataset.count,dec=+(el.dataset.dec||0),o={v:0};ST.create({trigger:el,start:"top 90%",once:true,onEnter:()=>G.to(o,{v:end,duration:2.2,ease:"power3.out",onUpdate:()=>el.textContent=o.v.toLocaleString("es-ES",{minimumFractionDigits:dec,maximumFractionDigits:dec})})})});
 }else{
@@ -149,7 +152,7 @@ $$("form.nl-form").forEach(f=>{
 /* ---------- misc ---------- */
 $$("[data-year]").forEach(e=>e.textContent=new Date().getFullYear());
 $$("input[type=range]").forEach(r=>{const p=()=>r.style.setProperty("--p",((r.value-r.min)/(r.max-r.min)*100)+"%");r.addEventListener("input",p);p()});
-if(ST)addEventListener("load",()=>ST.refresh());
+
 })();
 
 /* ---------- menú: se oculta al bajar y vuelve al subir (no pisa el contenido) ---------- */

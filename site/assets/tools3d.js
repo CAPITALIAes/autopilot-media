@@ -18,6 +18,7 @@ if (M) {
   const mats = d => d.series.map(se => ({ ...se, mat: MAT[se.mat] || MAT.white }));
   function render(id) {
     const d = (window.CAPDATA || {})[id], host = document.getElementById(id); if (!d || !host) return;
+    if (!charts[id] && (host.closest(".tool") || {}).id !== (window.CAPTOOL || "compuesto")) return; /* un contexto 3D solo cuando el simulador está a la vista */
     if (!charts[id]) {
       const cv = host.querySelector("canvas"); if (!cv) return;
       const type = d.type === "none" ? "bars" : d.type;
@@ -33,5 +34,6 @@ if (M) {
     else if (d.type === "jar") c.set(d.fill);
   }
   addEventListener("capdata", e => render(e.detail));
+  addEventListener("captool", () => Object.keys(window.CAPDATA || {}).forEach(render));
   Object.keys(window.CAPDATA || {}).forEach(render);
 }

@@ -73,7 +73,7 @@
 </footer>
 <script src="assets/nl-config.js"></script>
 <script src="vendor/gsap.min.js" defer></script>
-<script src="vendor/ScrollTrigger.min.js" defer></script>
+
 
 <script src="assets/site.js" defer></script>
 <script>addEventListener("DOMContentLoaded",()=>{const A=document.getElementById("archive");fetch("data/ediciones.json",{cache:"no-store"}).then(r=>r.json()).then(eds=>{eds.sort((a,b)=>b.numero-a.numero);A.textContent="";if(!eds.length){A.textContent="Pronto publicaremos aquí las ediciones.";return}const t=(id,txt)=>{document.getElementById(id).textContent=txt};const L=eds[0];t("ed-date","La Carta · Edición nº "+L.numero+" · "+L.fecha);t("ed-title",L.titulo);t("ed-body",L.resumen);const ul=document.getElementById("ed-list");ul.textContent="";(L.puntos||[]).forEach(p=>{const li=document.createElement("li");li.textContent=p;ul.appendChild(li)});eds.forEach(e=>{const d=document.createElement("details");const s=document.createElement("summary");s.textContent="Nº "+e.numero+" · "+e.titulo+" · "+e.fecha;d.appendChild(s);String(e.cuerpo||e.resumen||"").split(/\n\n+/).forEach(par=>{const p=document.createElement("p");p.textContent=par;d.appendChild(p)});A.appendChild(d)})}).catch(()=>{A.textContent="No se ha podido cargar el archivo."})})</script>

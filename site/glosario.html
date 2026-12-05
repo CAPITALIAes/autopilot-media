@@ -64,9 +64,9 @@
 </footer>
 <script src="assets/nl-config.js"></script>
 <script src="vendor/gsap.min.js" defer></script>
-<script src="vendor/ScrollTrigger.min.js" defer></script>
+
 
 <script src="assets/site.js" defer></script>
-<script>addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("gq"),it=[...document.querySelectorAll(".gl-it")],secs=[...document.querySelectorAll(".gl-sec")],c=document.getElementById("gcount");const n=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");q.addEventListener("input",()=>{const v=n(q.value.trim());let k=0;it.forEach(e=>{const m=!v||n(e.textContent).includes(v);e.hidden=!m;if(m)k++});secs.forEach(s=>s.hidden=![...s.querySelectorAll(".gl-it")].some(e=>!e.hidden));c.textContent=v?k+" resultado"+(k===1?"":"s"):"";window.ScrollTrigger&&ScrollTrigger.refresh()})})</script>
+<script>addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("gq"),it=[...document.querySelectorAll(".gl-it")],secs=[...document.querySelectorAll(".gl-sec")],c=document.getElementById("gcount");const n=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");q.addEventListener("input",()=>{const v=n(q.value.trim());let k=0;it.forEach(e=>{const m=!v||n(e.textContent).includes(v);e.hidden=!m;if(m)k++});secs.forEach(s=>s.hidden=![...s.querySelectorAll(".gl-it")].some(e=>!e.hidden));c.textContent=v?k+" resultado"+(k===1?"":"s"):"";0})})</script>
 </body>
 </html>

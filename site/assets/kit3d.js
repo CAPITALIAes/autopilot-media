@@ -51,7 +51,7 @@ export const clone = (M, name) => M[name].clone(true);
 /* ---------- escenario ---------- */
 const stages = new Set();
 let pointer = { x: 0, y: 0 };
-addEventListener("pointermove", e => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; stages.forEach(s => s.visible && s.wake(45)); }, { passive: true });
+addEventListener("pointermove", e => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; stages.forEach(s => s.visible && s.canvas.parentNode.contains(e.target) && s.wake(45)); }, { passive: true });
 let t0 = performance.now(), last = t0, running = false;
 function loop(now) {
   const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -98,6 +98,9 @@ export function stage(canvas, { fov = 32, pos = [0, 1.2, 9], target = [0, 0, 0],
   };
   new IntersectionObserver(es => { s.visible = es[0].isIntersecting; if (s.visible) s.wake(30); }, { rootMargin: "100px" }).observe(canvas);
   addEventListener("resize", () => s.wake(5));
+  /* precalentar: compilar shaders y pintar un fotograma en un momento ocioso, para que no haya tirón al llegar con el scroll */
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+  setTimeout(() => idle(() => { if (s.visible) return; try { s.resize(); fns.forEach(f => f(0, 0)); renderer.compile(scene, cam); renderer.render(scene, cam); } catch (e) {} }, { timeout: 4000 }), 1200);
   stages.add(s);
   return s;
 }

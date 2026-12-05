@@ -169,7 +169,7 @@ addEventListener("scroll", onScroll, { passive: true });
 const relayout = () => { sizeRoute(); measure(); onScroll(); };
 addEventListener("resize", relayout);
 sizeRoute(); measure(); onScroll();
-addEventListener("load", () => { window.ScrollTrigger && ScrollTrigger.refresh(); relayout(); });
+addEventListener("load", () => { relayout(); });
 if (window.ResizeObserver) { let rt = 0; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(relayout, 150); }).observe(document.body); }
 
 /* ---------- arranque 3D ---------- */

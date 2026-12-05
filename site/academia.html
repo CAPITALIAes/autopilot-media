@@ -63,9 +63,9 @@
 </footer>
 <script src="assets/nl-config.js"></script>
 <script src="vendor/gsap.min.js" defer></script>
-<script src="vendor/ScrollTrigger.min.js" defer></script>
+
 
 <script src="assets/site.js" defer></script>
-<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));window.ScrollTrigger&&ScrollTrigger.refresh()}))})</script>
+<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));0}))})</script>
 </body>
 </html>

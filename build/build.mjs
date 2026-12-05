@@ -87,7 +87,7 @@ function foot(r, scripts = "") {
 </footer>
 <script src="${r}assets/nl-config.js"></script>
 <script src="${r}vendor/gsap.min.js" defer></script>
-<script src="${r}vendor/ScrollTrigger.min.js" defer></script>
+
 
 <script src="${r}assets/site.js" defer></script>
 ${scripts}
@@ -112,6 +112,7 @@ const carousel = (r, mode) => {
   return `<div class="cr" data-cr="${mode}">
   <div class="cr-stage">${TOOLS.map(([id, h], i) => `<a class="cr-it" href="${pre}#${id}" data-i="${i}" data-id="${id}"><span class="cr-fl"><img src="${r}assets/r/${TOOL_OBJ[id]}.webp" alt="${h}" width="900" height="900" ${i < 3 ? "" : 'loading="lazy" '}decoding="async" draggable="false"></span><span class="cr-sh" aria-hidden="true"></span><span class="cr-name">${h}</span></a>`).join("")}</div>
   <div class="cr-ui"><button class="sel-arrow" data-dir="-1" aria-label="Simulador anterior">←</button><div class="cr-info" aria-live="polite"><span class="cr-n">01 / 06</span><p class="cr-d">${TOOLS[0][2]}</p><a class="btn${mode === "home" ? " light" : ""} cr-go" href="${pre}#${TOOLS[0][0]}">Abrir el simulador <span class="ar">${mode === "home" ? "→" : "↓"}</span></a></div><button class="sel-arrow" data-dir="1" aria-label="Simulador siguiente">→</button></div>
+  <p class="cr-hint" aria-hidden="true">← Desliza o arrastra para elegir →</p>
 </div>`;
 };
 const write = (p, s) => { const f = join(OUT, p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s); };
@@ -262,7 +263,7 @@ function academia() {
 <section class="band"><div class="wrap">
   <div class="filters" role="group" aria-label="Filtrar por bloque">${cats.map((c, i) => `<button class="chip${i ? "" : " on"}" data-f="${c}" aria-pressed="${i ? "false" : "true"}">${c}</button>`).join("")}</div>
   <div class="grid g3" id="lgrid">${LESSONS.map((l, i) => `<a class="tile rv" data-cat="${l.cat}" data-d="${(i % 3) * .08}" href="academia/${l.slug}.html"><div class="art obj"><img src="assets/r/${OBJ[l.art]}.webp" alt="" width="1000" height="1000" loading="lazy" decoding="async"></div><span class="tag">${l.cat} · ${l.min} min</span><h3>${esc(l.title)}</h3><p>${esc(l.desc)}</p><span class="go">Leer <b>→</b></span></a>`).join("")}</div>
-</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));window.ScrollTrigger&&ScrollTrigger.refresh()}))})</script>`));
+</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));0}))})</script>`));
 
   LESSONS.forEach((l, i) => {
     OBJ_ROOT = "../";
@@ -350,7 +351,7 @@ function glosario() {
   <div class="gl-tools"><label class="sr" for="gq">Buscar término</label><input class="inp" id="gq" type="search" placeholder="Buscar: TAE, Euríbor, inflación…" autocomplete="off"><nav class="az" aria-label="Letras">${letters.map(l => `<a href="#l-${l}">${l}</a>`).join("")}</nav></div>
   <p class="muted" id="gcount" role="status"></p>
   <div class="gl-list">${letters.map(L => `<div class="gl-sec" id="l-${L}"><h2 class="d-l">${L}</h2><dl>${GLOSSARY.filter(([t]) => L0(t) === L).map(([t, d]) => `<div class="gl-it" id="${slug(t)}"><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl></div>`).join("")}</div>
-</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("gq"),it=[...document.querySelectorAll(".gl-it")],secs=[...document.querySelectorAll(".gl-sec")],c=document.getElementById("gcount");const n=s=>s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");q.addEventListener("input",()=>{const v=n(q.value.trim());let k=0;it.forEach(e=>{const m=!v||n(e.textContent).includes(v);e.hidden=!m;if(m)k++});secs.forEach(s=>s.hidden=![...s.querySelectorAll(".gl-it")].some(e=>!e.hidden));c.textContent=v?k+" resultado"+(k===1?"":"s"):"";window.ScrollTrigger&&ScrollTrigger.refresh()})})</script>`));
+</div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const q=document.getElementById("gq"),it=[...document.querySelectorAll(".gl-it")],secs=[...document.querySelectorAll(".gl-sec")],c=document.getElementById("gcount");const n=s=>s.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");q.addEventListener("input",()=>{const v=n(q.value.trim());let k=0;it.forEach(e=>{const m=!v||n(e.textContent).includes(v);e.hidden=!m;if(m)k++});secs.forEach(s=>s.hidden=![...s.querySelectorAll(".gl-it")].some(e=>!e.hidden));c.textContent=v?k+" resultado"+(k===1?"":"s"):"";0})})</script>`));
 }
 
 function newsletter() {
