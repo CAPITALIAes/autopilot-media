@@ -104,10 +104,11 @@ const nlBlock = (r, id = "nl") => `
 <p class="msg" role="status"></p>`;
 
 const TOOLS = [["compuesto", "Interés compuesto", "Cuánto puede crecer tu ahorro con aportaciones periódicas y el paso del tiempo."], ["inflacion", "Inflación", "Lo que pierde tu dinero parado: poder de compra año a año."], ["hipoteca", "Hipoteca", "Cuota mensual, intereses totales y cuadro de amortización."], ["emergencia", "Fondo de emergencia", "Tu colchón ideal según tus gastos y cuánto tardarás en reunirlo."], ["presupuesto", "Presupuesto 50/30/20", "Reparte tu sueldo en necesidades, deseos y ahorro."], ["deuda", "Salir de deudas", "Cuánto tardas en liquidar una deuda y lo que te cuesta en intereses."]];
+const TOOL_OBJ = { compuesto: "o-hourglass", inflacion: "o-notes", hipoteca: "o-house", emergencia: "o-piggy", presupuesto: "o-calc", deuda: "o-card" };
 const carousel = (r, mode) => {
   const pre = mode === "home" ? "herramientas.html" : "";
   return `<div class="cr" data-cr="${mode}">
-  <div class="cr-stage">${TOOLS.map(([id, h], i) => `<a class="cr-it" href="${pre}#${id}" data-i="${i}" data-id="${id}"><span class="cr-fl"><img src="${r}assets/r/${id}.webp" alt="Gráfico 3D: ${h}" width="900" height="900" ${i < 3 ? "" : 'loading="lazy" '}decoding="async" draggable="false"></span><span class="cr-sh" aria-hidden="true"></span><span class="cr-name">${h}</span></a>`).join("")}</div>
+  <div class="cr-stage">${TOOLS.map(([id, h], i) => `<a class="cr-it" href="${pre}#${id}" data-i="${i}" data-id="${id}"><span class="cr-fl"><img src="${r}assets/r/${TOOL_OBJ[id]}.webp" alt="${h}" width="900" height="900" ${i < 3 ? "" : 'loading="lazy" '}decoding="async" draggable="false"></span><span class="cr-sh" aria-hidden="true"></span><span class="cr-name">${h}</span></a>`).join("")}</div>
   <div class="cr-ui"><button class="sel-arrow" data-dir="-1" aria-label="Simulador anterior">←</button><div class="cr-info" aria-live="polite"><span class="cr-n">01 / 06</span><p class="cr-d">${TOOLS[0][2]}</p><a class="btn${mode === "home" ? " light" : ""} cr-go" href="${pre}#${TOOLS[0][0]}">Abrir el simulador <span class="ar">${mode === "home" ? "→" : "↓"}</span></a></div><button class="sel-arrow" data-dir="1" aria-label="Simulador siguiente">→</button></div>
 </div>`;
 };
@@ -190,7 +191,7 @@ function home() {
 <section class="infl" id="inflacion" aria-label="El efecto de la inflación">
   <div class="infl-pin">
     <div class="infl-txt"><p class="eyebrow">Inflación</p><h2 class="d-l">Tus 100 €<br>se <span class="serif">encogen</span></h2><p class="lead muted">Con una inflación del 3 % anual, esto es lo que compran 100 € guardados en un cajón con el paso de los años.</p></div>
-    <div class="infl-viz"><img class="infl-img" src="assets/r/o-coin.webp" alt="" width="900" height="900" decoding="async"><div class="infl-coin"><span id="if-v">100 €</span><small id="if-y">Hoy</small></div></div>
+    <div class="infl-viz"><canvas id="if-cv" aria-hidden="true"></canvas><img class="infl-img" src="assets/r/o-coin.webp" alt="" width="900" height="900" decoding="async"><div class="infl-coin"><span id="if-v">100 €</span><small id="if-y">Hoy</small></div></div>
     <div class="infl-scale" aria-hidden="true"><span>Hoy</span><span>10 años</span><span>20 años</span><span>30 años</span></div>
   </div>
 </section>
@@ -304,7 +305,7 @@ function herramientas() {
   <div class="sel-stage">${carousel(r, "tools")}</div>
 </section>
 <div id="calc"></div>
-<nav class="tool-nav" aria-label="Calculadoras"><a href="#compuesto">Interés compuesto</a><a href="#inflacion">Inflación</a><a href="#hipoteca">Hipoteca</a><a href="#emergencia">Fondo de emergencia</a><a href="#presupuesto">Presupuesto</a><a href="#deuda">Deudas</a></nav>
+<nav class="tool-nav" aria-label="Calculadoras">${[["compuesto", "Interés compuesto"], ["inflacion", "Inflación"], ["hipoteca", "Hipoteca"], ["emergencia", "Fondo de emergencia"], ["presupuesto", "Presupuesto"], ["deuda", "Deudas"]].map(([id, t], i) => `<a href="#${id}" style="--d:${-i * .9}s"><span class="tn-fl"><img src="assets/r/${TOOL_OBJ[id]}.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">${t}</span></a>`).join("")}</nav>
 ${T("compuesto", "Calculadora 1", "Interés compuesto", "Calcula cuánto puede crecer un ahorro con aportaciones periódicas y una rentabilidad anual supuesta.",
   F("c-ini", "Capital inicial", 0, 100000, 500, 2000) + F("c-mes", "Aportación mensual", 0, 2000, 25, 150) + F("c-tasa", "Rentabilidad anual supuesta", 0, 12, .5, 5) + F("c-anos", "Años", 1, 45, 1, 25),
   `<div class="big-out"><span>Valor final estimado</span><b id="c-res"></b><div class="kv"><span>Aportado <b id="c-ap"></b></span><span>Intereses <b id="c-in"></b></span></div></div><div class="chart chart3d" id="c-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div>`,

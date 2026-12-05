@@ -12,7 +12,7 @@ window.CAP=window.CAP||{};
 /* ---------- smooth scroll ---------- */
 let lenis=null;
 if(!RM&&window.Lenis){
-  lenis=new Lenis({duration:1.15,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true});
+  lenis=new Lenis({lerp:.14,smoothWheel:true,wheelMultiplier:1});
   if(G&&ST){lenis.on("scroll",ST.update);G.ticker.add(t=>lenis.raf(t*1000));G.ticker.lagSmoothing(0)}
   else{const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)}
 }
@@ -48,7 +48,7 @@ if(cur){
   document.addEventListener("click",e=>{
     const a=e.target.closest("a");if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||a.target==="_blank")return;
     const u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname||a.hasAttribute("download"))return;
-    if(RM)return;e.preventDefault();cur.classList.remove("out");cur.classList.add("in");void cur.offsetWidth;cur.classList.add("go");setTimeout(()=>location.href=a.href,560);
+    if(RM)return;e.preventDefault();cur.classList.remove("out");cur.classList.add("in");void cur.offsetWidth;cur.classList.add("go");setTimeout(()=>location.href=a.href,380);
   });
 }
 

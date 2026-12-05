@@ -157,7 +157,7 @@ export class Bars3D {
       const grp = new THREE.Group(); grp.position.x = -this.width / 2 + gap * (i + .5); this.g.add(grp);
       const segs = series.map(se => {
         let m;
-        if (this.coins) { m = new THREE.InstancedMesh(this.M.coinGeo, coinFor(se.mat), 70); m.count = 0; m.userData.r = w * .5; }
+        if (this.coins) { m = new THREE.InstancedMesh(this.M.coinGeo, coinFor(se.mat), 70); m.count = 0; m.frustumCulled = false; m.userData.r = w * .5; }
         else { m = new THREE.Mesh(box, se.mat); m.scale.set(w, .0001, Math.min(this.depth, w)); }
         m.castShadow = true; m.receiveShadow = true;
         grp.add(m); return { m, h: 0 };
@@ -175,7 +175,7 @@ export class Bars3D {
       c.segs.forEach((sg, j) => {
         sg.h += (c.target[j] - sg.h) * k;
         if (this.coins) {
-          const r = sg.m.userData.r, step = this.height / 64, n = Math.min(70, Math.round(sg.h / step));
+          const r = sg.m.userData.r, step = this.height / 64, n = Math.max(0, Math.min(70, Math.round(sg.h / step)));
           for (let q = 0; q < n; q++) { D.position.set(Math.sin(q * 2.1 + c.i) * .015, y + q * step + step / 2, Math.cos(q * 1.7) * .015); D.rotation.set(0, q * .7, 0); D.scale.set(r, step / .17 * .98, r); D.updateMatrix(); sg.m.setMatrixAt(q, D.matrix); }
           sg.m.count = n; sg.m.instanceMatrix.needsUpdate = true; y += n * step;
         } else { sg.m.position.y = y; sg.m.scale.y = Math.max(.0001, sg.h); y += sg.h; }
@@ -226,7 +226,7 @@ export class Jar3D {
     const bottom = new THREE.Mesh(new THREE.CylinderGeometry(R, R, .1, 64), MAT.glass); bottom.position.y = .05; this.g.add(bottom);
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.04, R * 1.04, .22, 64), MAT.coral); lid.position.y = H + .25; this.g.add(lid);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.06, .035, 12, 96), MAT.coral); ring.rotation.x = Math.PI / 2; ring.position.y = H * .92; this.g.add(ring); this.ring = ring;
-    this.coins = new THREE.InstancedMesh(M.coinGeo, coinMat("gold"), 260); this.coins.count = 0; this.coins.castShadow = true; this.g.add(this.coins);
+    this.coins = new THREE.InstancedMesh(M.coinGeo, coinMat("gold"), 260); this.coins.count = 0; this.coins.frustumCulled = false; this.coins.castShadow = true; this.g.add(this.coins);
     lid.castShadow = true; const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .45 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; this.g.add(fl);
     let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     this.slots = Array.from({ length: 260 }, (_, i) => ({ x: (rnd() - .5) * 1.7, z: (rnd() - .5) * 1.7, rx: (rnd() - .5) * .6, rz: (rnd() - .5) * .6, ry: rnd() * 6 }));
@@ -243,3 +243,65 @@ export class Jar3D {
   set(f) { this.target = clamp(f); this.s.wake(150); }
 }
 
+
+/* ---------- inflación: 100 € en monedas que se desintegran (shader de disolución con borde incandescente) ---------- */
+const DISSOLVE_GLSL = `
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float dnz(vec3 p){return vn(p*3.2)*.62+vn(p*8.5)*.38;}`;
+function dissolving(base, u, seed) {
+  const m = base.clone(); m.envMapIntensity = 2.3;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uDis = u; sh.uniforms.uSeed = { value: seed };
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vPL;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPL = position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vPL;\nuniform float uDis;\nuniform float uSeed;" + DISSOLVE_GLSL)
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+  float nz = dnz(vPL + vec3(uSeed));
+  float th = uDis * 1.16 - .06;
+  if (nz < th) discard;
+  float edge = (1. - smoothstep(0., .08, nz - th)) * step(.002, uDis);
+  totalEmissiveRadiance += mix(vec3(1., .22, .06), vec3(1., .78, .45), edge) * edge * 4.;
+  diffuseColor.rgb *= 1. - edge * .7;`);
+  };
+  m.customProgramCacheKey = () => "dissolve";
+  return m;
+}
+export class Infl3D {
+  constructor(s, M) {
+    this.s = s; this.g = new THREE.Group(); s.root.add(this.g);
+    const towers = [[-1.8, -.3, 8, "bi"], [.15, .3, 7, "gold"], [2.05, -.2, 5, "cu"]];
+    this.coins = []; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const S = .82, T = .17 * S;
+    towers.forEach(([x, z, n, kind]) => {
+      const base = coinMat(kind);
+      for (let k = 0; k < n; k++) {
+        const u = { value: 0 };
+        const mesh = new THREE.Mesh(M.coinGeo, base.map(b => dissolving(b, u, rnd() * 50)));
+        mesh.scale.set(S, S, S);
+        mesh.position.set(x + (rnd() - .5) * .07, T / 2 + k * T * 1.02, z + (rnd() - .5) * .07);
+        mesh.rotation.set((rnd() - .5) * .04, rnd() * 6.28, (rnd() - .5) * .04);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        this.g.add(mesh); this.coins.push({ mesh, u, cur: 0, tgt: 0 });
+      }
+    });
+    // la moneda que se está desintegrando suelta chispas
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .28 }));
+    fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; this.g.add(fl);
+    this.g.position.y = -.55; this.rot = 0; this.rotT = 0;
+    s.on((t, dt) => {
+      const k = RM ? 1 : 1 - Math.pow(.004, dt);
+      let moving = false;
+      this.coins.forEach(c => { const d = c.tgt - c.cur; if (Math.abs(d) > .002) { c.cur += d * k; moving = true; } else c.cur = c.tgt; c.u.value = c.cur; c.mesh.visible = c.cur < .995; });
+      this.rot += (this.rotT - this.rot) * k; this.g.rotation.y = this.rot;
+      if (moving || Math.abs(this.rotT - this.rot) > .001) s.wake(2);
+    });
+  }
+  /* v = valor real en € (0–100); p = progreso de la sección (gira un poco la escena) */
+  set(v, p = 0) {
+    const N = this.coins.length, keep = clamp(v / 100) * N;
+    this.coins.forEach((c, i) => { c.tgt = clamp(i + 1 - keep); });
+    this.rotT = -.35 + p * .7; this.s.wake(30);
+  }
+}

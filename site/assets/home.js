@@ -1,5 +1,5 @@
 /* CAPITALIA — portada: escena 3D principal, capítulos, ruta, máquina del tiempo, inflación y carrusel */
-import { stage, models, MAT, Bars3D, RM, clamp, ease, nf, eur, short } from "./kit3d.js";
+import { stage, models, MAT, Bars3D, Infl3D, RM, clamp, ease, nf, eur, short } from "./kit3d.js";
 
 const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const progressOf = el => { const r = el.getBoundingClientRect(); const d = el.offsetHeight - innerHeight; return d > 0 ? clamp(-r.top / d) : 0; };
@@ -30,7 +30,7 @@ function heroSeq() {
   const cv = $("#gl"); if (!cv) return;
   const ctx = cv.getContext("2d"); let W = 0, H = 0, cur = -1, want = 1, mx = 0, my = 0, tx = 0, ty = 0;
   const url = f => `assets/seq/f${String(f).padStart(3, "0")}.webp`;
-  const size = () => { const d = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); cur = -1; };
+  const size = () => { const d = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); cur = -1; };
   size(); addEventListener("resize", size);
   const load = f => new Promise(res => { if (frames[f]) return res(frames[f]); const im = new Image(); im.decoding = "async"; im.onload = () => { frames[f] = im; res(im); }; im.onerror = () => res(null); im.src = url(f); });
   load(1).then(() => { cv.classList.add("ready"); cur = -1; });
@@ -43,8 +43,10 @@ function heroSeq() {
   const K = [[0, 1], [.125, 8], [.3, 38], [.375, 44], [.55, 72], [.625, 80], [.8, 110], [.875, 116], [1, 120]];
   const toFrame = p => { for (let i = 1; i < K.length; i++) if (p <= K[i][0]) { const [a, fa] = K[i - 1], [b, fb] = K[i]; return fa + (fb - fa) * (p - a) / (b - a); } return SEQ; };
   let sm = 1;
+  let vis = true, run = false; const start = () => { if (!run) { run = true; requestAnimationFrame(draw); } };
+  new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) start(); }).observe(cv);
   const draw = () => {
-    requestAnimationFrame(draw);
+    if (!vis) { run = false; return; } requestAnimationFrame(draw);
     const target = toFrame(storyP); sm += (target - sm) * (RM ? 1 : .14);
     mx += (tx - mx) * .05; my += (ty - my) * .05;
     let f = Math.max(1, Math.min(SEQ, Math.round(sm)));
@@ -58,7 +60,7 @@ function heroSeq() {
     const x = (W - dw) / 2 + (mob ? 0 : W * .17) - mx * 24, y = (mob ? H * .3 - dh / 2 : (H - dh) / 2) - my * 16;
     ctx.clearRect(0, 0, W, H); ctx.drawImage(im, x, y, dw, dh);
   };
-  requestAnimationFrame(draw);
+  start();
 }
 
 /* ---------- máquina del tiempo (pilas de monedas 3D) ---------- */
@@ -91,8 +93,8 @@ function sizeRoute() { if (!route) return; if (innerWidth <= 800) { route.style.
 function updRoute() { if (!route || innerWidth <= 800) return; const p = progressOf(route); track.style.transform = `translate3d(${-p * Math.max(0, track.scrollWidth - innerWidth)}px,0,0)`; }
 
 /* ---------- inflación ---------- */
-const infl = $("#inflacion"), ifv = $("#if-v"), ify = $("#if-y"); let inflV = 1;
-function updInfl() { if (!infl) return; const p = progressOf(infl); const y = Math.round(p * 30); const v = 100 / Math.pow(1.03, y); inflV = v / 100; const c = $(".infl-img"); if (c) c.style.setProperty("--s", (.35 + .65 * Math.sqrt(inflV)).toFixed(3)); ifv.textContent = nf.format(v) + " €"; ify.textContent = y === 0 ? "Hoy" : `En ${y} año${y === 1 ? "" : "s"}`; }
+const infl = $("#inflacion"), ifv = $("#if-v"), ify = $("#if-y"); let inflV = 1, infl3d = null, inflP = 0;
+function updInfl() { if (!infl) return; const p = progressOf(infl); const y = Math.round(p * 30); const v = 100 / Math.pow(1.03, y); inflV = v / 100; inflP = p; if (infl3d) infl3d.set(v, p); const c = $(".infl-img"); if (c) c.style.setProperty("--s", (.35 + .65 * Math.sqrt(inflV)).toFixed(3)); ifv.textContent = nf.format(v) + " €"; ify.textContent = y === 0 ? "Hoy" : `En ${y} año${y === 1 ? "" : "s"}`; }
 /* ---------- vistazo al pasar por las lecciones ---------- */
 const peek = $("#peek");
 if (peek && matchMedia("(hover:hover)").matches) {
@@ -119,4 +121,6 @@ heroSeq();
 models().then(M => {
   const tcv = $("#tm-cv");
   if (tcv) { const s = stage(tcv, { pos: [-4.6, 5.4, 10], target: [0, 1.6, 0], tilt: .3 }); if (s) { tmChart = new Bars3D(s, M, { coins: true }); $(".tm-viz").classList.add("on3d"); calcTM(); } }
+  const icv = $("#if-cv");
+  if (icv) { const s = stage(icv, { fov: 30, pos: [-2.4, 3.6, 8.4], target: [0, .55, 0], tilt: .35, exposure: 1.35 }); if (s) { infl3d = new Infl3D(s, M); $(".infl-viz").classList.add("on3d"); infl3d.set(inflV * 100, inflP); } }
 }).catch(e => { console.warn("3D no disponible", e); document.documentElement.classList.add("no-webgl"); });
