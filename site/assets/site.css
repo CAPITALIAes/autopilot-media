@@ -305,3 +305,18 @@ html,body{overflow-x:clip}.cr{overflow:clip}
 .tile .art.obj img{height:118%;width:auto;margin-top:4%;transition:transform .8s var(--ease)}
 .tile:hover .art.obj img{transform:translateY(-6px) scale(1.05) rotate(-2deg)}
 section:has(> .marq:only-child){padding-bottom:clamp(26px,4vw,56px)}
+
+/* ---- auditoría: contraste, zonas táctiles, cabeceras y tablas ---- */
+.eyebrow{color:#C2391A}
+.on-dark .eyebrow,.phero .eyebrow,.sel3d .eyebrow,.foot .eyebrow,.nl .eyebrow,[class*="dark"] .eyebrow{color:#FFC4B3}
+.logo{min-height:44px}
+.foot a,.consent{min-height:32px}
+.foot ul a,.foot .soc a{display:inline-flex;align-items:center;min-height:36px}
+.consent input{width:22px;height:22px;flex:none}
+.art table,.prose table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(min-width:761px){
+  .phero.has3d .wrap>h1,.phero.has3d .wrap>.lead,.phero.has3d .wrap>p{max-width:min(54vw,760px)}
+  .phero.has3d h1{font-size:clamp(40px,4.6vw,78px)}
+  .p3d{width:min(40vw,600px)}
+}
+.sheet .soc a{display:inline-flex;align-items:center;min-height:44px}

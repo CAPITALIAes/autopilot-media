@@ -3,7 +3,9 @@
 import glob, os
 import numpy as np
 from PIL import Image, ImageFilter
-for f in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "site", "assets", "r", "*.webp"))):
+import sys
+DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "site", "assets", "r")
+for f in sorted(glob.glob(os.path.join(DIR, "*.webp"))):
     im = Image.open(f).convert("RGBA"); A = np.asarray(im.getchannel("A")).astype(np.float32)
     obj = Image.fromarray(((A >= 200) * 255).astype(np.uint8))
     near = np.asarray(obj.filter(ImageFilter.GaussianBlur(28))).astype(np.float32) / 255

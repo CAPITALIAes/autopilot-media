@@ -235,7 +235,49 @@ def hero():
         if os.path.exists(path) and not only and os.environ.get("SKIP", "1") == "1": continue
         sc.frame_set(f); render(sc, path, W, H)
 
-if MODE == "stills":
+# ============================ INFLACIÓN: las monedas encogen con los años ============================
+def infl():
+    """Una fotografía por año (0–30): 100 € en monedas que encogen según su poder de compra al 3 %.
+    Cada moneda encoge hacia su punto de apoyo, así sigue posada sobre la mesa con su sombra."""
+    sc = reset(); random.seed(5)
+    objs = []
+    objs.append(O.coin("bi", (-.15, 0, 1.0), (math.radians(80), 0, math.radians(-22)), 1.0))
+    objs.append(O.coin("gold", (1.5, .9, .72), (math.radians(76), 0, math.radians(16)), .72))
+    objs.append(O.coin("cu", (.75, -1.0, .06), (0, 0, .5), .55))
+    before = set(bpy.context.scene.objects)
+    stack(-1.75, .55, 9, .62, "bi"); stack(2.55, -.25, 6, .55, "gold"); stack(-1.2, -1.05, 4, .5, "cu")
+    groups = [[o] for o in objs]
+    new = [o for o in bpy.context.scene.objects if o not in before]
+    # cada pila encoge como un bloque desde su base
+    for key in ((-1.75, .55), (2.55, -.25), (-1.2, -1.05)):
+        groups.append([o for o in new if abs(o.location.x - key[0]) < .2 and abs(o.location.y - key[1]) < .2])
+    bpy.context.view_layer.update()
+    base = []
+    for g in groups:
+        pts = [o.matrix_world @ Vector(c) for o in g for c in o.bound_box]
+        anchor = Vector((sum(p.x for p in pts) / len(pts), sum(p.y for p in pts) / len(pts), min(p.z for p in pts)))
+        base.append((anchor, [(o, o.location.copy(), o.scale.copy()) for o in g]))
+    pts = [o.matrix_world @ Vector(c) for o in meshes() for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    ctr = (lo + hi) / 2; rad = (hi - lo).length / 2; lens = 58
+    d = Vector((-.22, -.95, .34)).normalized(); fov = 2 * math.atan(18 / lens)
+    L.studio(sc, max(1.0, rad / 2.2), tuple(ctr))
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, lo.z)); bpy.context.object.is_shadow_catcher = True
+    cam(sc, tuple(ctr + d * (rad / math.sin(fov / 2) * .98)), tuple(ctr + Vector((0, 0, -.25))), lens, dof=5.6)
+    out = os.environ.get("OUTDIR", os.path.join(SITE, "infl")); os.makedirs(out, exist_ok=True)
+    only = os.environ.get("FRAMES")
+    years = [int(x) for x in only.split(",")] if only else range(0, 31)
+    for y in years:
+        s = math.pow(1 / math.pow(1.03, y), .85)
+        for anchor, items in base:
+            for o, loc, scl in items:
+                o.location = anchor + (loc - anchor) * s; o.scale = scl * s
+        path = os.path.join(out, "y%02d.webp" % y)
+        if os.path.exists(path) and not only and os.environ.get("SKIP", "1") == "1": continue
+        render(sc, path, int(os.environ.get("W", "1100")), int(os.environ.get("H", "900")))
+
+if MODE == "infl": infl()
+elif MODE == "stills":
     for nm in list(SCULPT) + list(OBJECTS): do_still(nm)
 elif MODE.startswith("still:"):
     for nm in MODE.split(":")[1].split(","): do_still(nm)

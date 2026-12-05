@@ -20,7 +20,7 @@
 .presets button:hover,.presets button.on{background:var(--ink);color:#fff}
 .field output{cursor:text;border-bottom:1px dashed currentColor}
 .field input.num{width:120px;font:700 14px Inter;text-align:right;border:1.5px solid var(--coral);border-radius:8px;padding:2px 8px;background:#fff;color:var(--ink)}
-.tool{scroll-margin-top:170px}
+.tool{scroll-margin-top:170px;flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always}
 .tool:nth-of-type(even){background:var(--paper2)}
 .tool-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,90px);align-items:start}
 .tool-r{position:sticky;top:170px;background:var(--ink);color:#fff;border-radius:26px;padding:clamp(24px,3vw,40px);display:flex;flex-direction:column;gap:24px}
@@ -59,7 +59,7 @@
 .sel-info p{color:var(--mist);margin:0 0 18px}
 @media(max-width:900px){.sel3d{grid-template-columns:1fr}}
 .tool[hidden]{display:none}
-.tool:nth-of-type(even){background:var(--paper)}
+.tool{background:var(--paper)}.tool:nth-of-type(even){background:var(--paper2)}
 #calc{scroll-margin-top:0}
 /* gráficos 3D */
 .chart3d{position:relative;height:340px;margin:0 -12px}
@@ -68,3 +68,14 @@
 .chart3d .fb{visibility:hidden}
 .no3d .chart3d .fb{visibility:visible}.no3d .chart3d canvas{display:none}
 .chart3d.on3d.off3d canvas,.chart3d.on3d.off3d #calc{position:relative;top:130px}
+
+/* carril lateral de simuladores */
+.tool-track{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;transition:height .5s var(--ease);outline:0}
+.tool-track::-webkit-scrollbar{display:none}
+.tool-track.dragging{scroll-snap-type:none;cursor:grabbing;user-select:none}
+.tool-track .tool-r{position:relative;top:auto}
+.tn-arr{flex:none;align-self:center;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font-size:18px;cursor:pointer;transition:background .25s,color .25s;margin:0 4px 18px}
+.tn-arr:hover{background:var(--ink);color:#fff}
+.tool-nav.mini .tn-arr{width:36px;height:36px;margin-bottom:14px}
+.trk-hint{text-align:center;font-size:13px;color:var(--muted);margin:14px 0 40px}
+@media(max-width:700px){.tn-arr{display:none}}

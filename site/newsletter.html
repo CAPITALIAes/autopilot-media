@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>La Carta de CAPITALIA — Newsletter semanal de educación financiera</title>
+<title>La Carta de CAPITALIA: newsletter semanal de finanzas personales</title>
 <meta name="description" content="Newsletter gratuita cada lunes: un concepto financiero explicado, una cifra que importa y un hábito para la semana. Cinco minutos de lectura.">
 <link rel="canonical" href="https://capitaliaes.github.io/autopilot-media/newsletter.html">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="CAPITALIA">
-<meta property="og:title" content="La Carta de CAPITALIA — Newsletter semanal de educación financiera">
+<meta property="og:title" content="La Carta de CAPITALIA: newsletter semanal de finanzas personales">
 <meta property="og:description" content="Newsletter gratuita cada lunes: un concepto financiero explicado, una cifra que importa y un hábito para la semana. Cinco minutos de lectura.">
 <meta property="og:url" content="https://capitaliaes.github.io/autopilot-media/newsletter.html">
 <meta property="og:image" content="https://capitaliaes.github.io/autopilot-media/assets/og.png">
@@ -50,7 +50,7 @@
 <form class="nl-form" novalidate aria-label="Suscripción a la newsletter">
   <label class="sr" for="nl-page">Tu email</label>
   <input class="inp" id="nl-page" type="email" autocomplete="email" placeholder="tu@email.com" required>
-  <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+  <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true" aria-label="No rellenar este campo">
   <button class="btn" type="submit">Suscribirme <span class="ar">→</span></button>
 </form>
 <label class="consent"><input type="checkbox"><span>Acepto recibir la newsletter semanal y la <a href="privacidad.html">política de privacidad</a>. Puedo darme de baja cuando quiera.</span></label>
@@ -74,7 +74,7 @@
 <script src="assets/nl-config.js"></script>
 <script src="vendor/gsap.min.js" defer></script>
 <script src="vendor/ScrollTrigger.min.js" defer></script>
-<script src="vendor/lenis.min.js" defer></script>
+
 <script src="assets/site.js" defer></script>
 <script>addEventListener("DOMContentLoaded",()=>{const A=document.getElementById("archive");fetch("data/ediciones.json",{cache:"no-store"}).then(r=>r.json()).then(eds=>{eds.sort((a,b)=>b.numero-a.numero);A.textContent="";if(!eds.length){A.textContent="Pronto publicaremos aquí las ediciones.";return}const t=(id,txt)=>{document.getElementById(id).textContent=txt};const L=eds[0];t("ed-date","La Carta · Edición nº "+L.numero+" · "+L.fecha);t("ed-title",L.titulo);t("ed-body",L.resumen);const ul=document.getElementById("ed-list");ul.textContent="";(L.puntos||[]).forEach(p=>{const li=document.createElement("li");li.textContent=p;ul.appendChild(li)});eds.forEach(e=>{const d=document.createElement("details");const s=document.createElement("summary");s.textContent="Nº "+e.numero+" · "+e.titulo+" · "+e.fecha;d.appendChild(s);String(e.cuerpo||e.resumen||"").split(/\n\n+/).forEach(par=>{const p=document.createElement("p");p.textContent=par;d.appendChild(p)});A.appendChild(d)})}).catch(()=>{A.textContent="No se ha podido cargar el archivo."})})</script>
 </body>

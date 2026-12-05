@@ -108,3 +108,4 @@
 #gl{opacity:0;transition:opacity 1s}#gl.ready{opacity:1}
 
 .peek img{width:100%;height:100%;object-fit:contain;display:block}
+@media(max-width:800px){.infl-viz.on3d .infl-coin{bottom:7vh}#if-cv{top:-4vh;height:calc(100% - 2vh)}}

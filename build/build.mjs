@@ -18,6 +18,8 @@ const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(
 const ORG = { "@type": "Organization", "@id": BASE + "/#org", name: "CAPITALIA", url: BASE + "/", logo: BASE + "/assets/icon-512.png", sameAs: [SOC.ig, SOC.tt, SOC.yt], description: "Educación financiera en español, clara e independiente." };
 
 function head({ path, title, desc, type = "website", extra = "", noindex = false }) {
+  if (title.length > 65) title = title.replace(/\s*[|—–-]\s*CAPITALIA$/, "");
+  if (desc && desc.length > 160) desc = desc.slice(0, desc.lastIndexOf(" ", 155)).replace(/[,:;.]$/, "") + "…";
   const depth = path.split("/").length - 1, r = depth ? "../".repeat(depth) : "";
   const url = BASE + "/" + (path === "index.html" ? "" : path);
   return { r, html: `<!DOCTYPE html>
@@ -86,7 +88,7 @@ function foot(r, scripts = "") {
 <script src="${r}assets/nl-config.js"></script>
 <script src="${r}vendor/gsap.min.js" defer></script>
 <script src="${r}vendor/ScrollTrigger.min.js" defer></script>
-<script src="${r}vendor/lenis.min.js" defer></script>
+
 <script src="${r}assets/site.js" defer></script>
 ${scripts}
 </body>
@@ -97,7 +99,7 @@ const nlBlock = (r, id = "nl") => `
 <form class="nl-form" novalidate aria-label="Suscripción a la newsletter">
   <label class="sr" for="${id}">Tu email</label>
   <input class="inp" id="${id}" type="email" autocomplete="email" placeholder="tu@email.com" required>
-  <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+  <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true" aria-label="No rellenar este campo">
   <button class="btn" type="submit">Suscribirme <span class="ar">→</span></button>
 </form>
 <label class="consent"><input type="checkbox"><span>Acepto recibir la newsletter semanal y la <a href="${r}privacidad.html">política de privacidad</a>. Puedo darme de baja cuando quiera.</span></label>
@@ -291,7 +293,7 @@ function academia() {
 }
 
 function herramientas() {
-  const { r, html } = head({ path: "herramientas.html", title: "Calculadoras financieras gratis: interés compuesto, hipoteca, inflación | CAPITALIA", desc: "Calculadoras gratuitas en español: interés compuesto, inflación, cuota de hipoteca, fondo de emergencia, presupuesto 50/30/20 y salida de deudas. Con explicación de cada resultado.",
+  const { r, html } = head({ path: "herramientas.html", title: "Calculadoras financieras gratis: hipoteca, ahorro e inflación", desc: "Calculadoras gratuitas en español: interés compuesto, inflación, cuota de hipoteca, fondo de emergencia, presupuesto 50/30/20 y salida de deudas. Con explicación de cada resultado.",
     extra: `<link rel="stylesheet" href="assets/tools.css">` + ld({ "@context": "https://schema.org", "@type": "WebApplication", name: "Calculadoras financieras CAPITALIA", applicationCategory: "FinanceApplication", operatingSystem: "Web", inLanguage: "es-ES", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, url: BASE + "/herramientas.html" }) });
   const T = (id, eyebrow, h, intro, ctl, out, note) => `
 <section class="tool band" id="${id}"><div class="wrap tool-grid">
@@ -305,7 +307,8 @@ function herramientas() {
   <div class="sel-stage">${carousel(r, "tools")}</div>
 </section>
 <div id="calc"></div>
-<nav class="tool-nav" aria-label="Calculadoras">${[["compuesto", "Interés compuesto"], ["inflacion", "Inflación"], ["hipoteca", "Hipoteca"], ["emergencia", "Fondo de emergencia"], ["presupuesto", "Presupuesto"], ["deuda", "Deudas"]].map(([id, t], i) => `<a href="#${id}" style="--d:${-i * .9}s"><span class="tn-fl"><img src="assets/r/${TOOL_OBJ[id]}.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">${t}</span></a>`).join("")}</nav>
+<nav class="tool-nav" aria-label="Calculadoras"><button class="tn-arr" type="button" data-dir="-1" aria-label="Simulador anterior">←</button>${[["compuesto", "Interés compuesto"], ["inflacion", "Inflación"], ["hipoteca", "Hipoteca"], ["emergencia", "Fondo de emergencia"], ["presupuesto", "Presupuesto"], ["deuda", "Deudas"]].map(([id, t], i) => `<a href="#${id}" style="--d:${-i * .9}s"><span class="tn-fl"><img src="assets/r/${TOOL_OBJ[id]}.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">${t}</span></a>`).join("")}<button class="tn-arr" type="button" data-dir="1" aria-label="Simulador siguiente">→</button></nav>
+<div class="tool-track" id="tool-track" tabindex="-1">
 ${T("compuesto", "Calculadora 1", "Interés compuesto", "Calcula cuánto puede crecer un ahorro con aportaciones periódicas y una rentabilidad anual supuesta.",
   F("c-ini", "Capital inicial", 0, 100000, 500, 2000) + F("c-mes", "Aportación mensual", 0, 2000, 25, 150) + F("c-tasa", "Rentabilidad anual supuesta", 0, 12, .5, 5) + F("c-anos", "Años", 1, 45, 1, 25),
   `<div class="big-out"><span>Valor final estimado</span><b id="c-res"></b><div class="kv"><span>Aportado <b id="c-ap"></b></span><span>Intereses <b id="c-in"></b></span></div></div><div class="chart chart3d" id="c-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div>`,
@@ -330,12 +333,14 @@ ${T("deuda", "Calculadora 6", "Salir de deudas", "Calcula cuántos meses tardar�
   F("d-cap", "Deuda pendiente", 500, 50000, 250, 5000) + F("d-tae", "Interés anual aproximado", 1, 30, .5, 20) + F("d-cuota", "Cuota mensual", 25, 2000, 25, 200),
   `<div class="big-out"><span>Tiempo hasta liquidarla</span><b id="d-res"></b><div class="kv"><span>Intereses totales <b id="d-int"></b></span><span>Total pagado <b id="d-tot"></b></span></div></div><div class="chart chart3d" id="d-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div>`,
   "Cálculo con interés mensual constante sobre el saldo pendiente. Si la cuota no cubre los intereses, la deuda nunca baja: es la trampa de las tarjetas revolving.")}
+</div>
+<p class="trk-hint" aria-hidden="true">Desliza hacia los lados para cambiar de simulador</p>
 </main>`;
   write("herramientas.html", html + body + foot(r, `<script src="assets/tools.js" defer></script><script src="assets/carousel.js" defer></script><script type="module" src="assets/tools3d.js"></script>`));
 }
 
 function glosario() {
-  const { r, html } = head({ path: "glosario.html", title: "Glosario financiero: términos de finanzas personales explicados | CAPITALIA", desc: `Glosario de finanzas personales en español con ${GLOSSARY.length} términos explicados en una frase: TAE, TIN, Euríbor, inflación, IPC, fondo indexado, ETF y más.`,
+  const { r, html } = head({ path: "glosario.html", title: "Glosario financiero: términos explicados en una frase | CAPITALIA", desc: `Glosario de finanzas personales en español con ${GLOSSARY.length} términos explicados en una frase: TAE, TIN, Euríbor, inflación, IPC, fondo indexado, ETF y más.`,
     extra: ld({ "@context": "https://schema.org", "@type": "DefinedTermSet", name: "Glosario CAPITALIA", inLanguage: "es-ES", hasDefinedTerm: GLOSSARY.map(([t, d]) => ({ "@type": "DefinedTerm", name: t, description: d })) }) });
   const L0 = t => t[0].toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const letters = [...new Set(GLOSSARY.map(([t]) => L0(t)))].sort();
@@ -349,7 +354,7 @@ function glosario() {
 }
 
 function newsletter() {
-  const { r, html } = head({ path: "newsletter.html", title: "La Carta de CAPITALIA — Newsletter semanal de educación financiera", desc: "Newsletter gratuita cada lunes: un concepto financiero explicado, una cifra que importa y un hábito para la semana. Cinco minutos de lectura." });
+  const { r, html } = head({ path: "newsletter.html", title: "La Carta de CAPITALIA: newsletter semanal de finanzas personales", desc: "Newsletter gratuita cada lunes: un concepto financiero explicado, una cifra que importa y un hábito para la semana. Cinco minutos de lectura." });
   write("newsletter.html", html + `<main id="main">${phero("Newsletter", "Una idea<br>financiera<br>cada lunes", "Un concepto explicado, una cifra que importa y un hábito para la semana. Cinco minutos de lectura, gratis y con baja en un clic.", "rings", 51, "", "tag")}
 <section class="band nl"><div class="wrap nl-grid"><div><h2 class="d-l" style="margin-bottom:24px">Suscríbete</h2>${nlBlock(r, "nl-page")}
   <ul class="checks"><li>Cada lunes por la mañana</li><li>Sin publicidad ni productos</li><li>Datos de fuentes oficiales</li><li>Baja respondiendo «BAJA»</li></ul></div>

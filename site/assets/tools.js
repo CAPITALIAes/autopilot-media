@@ -147,19 +147,55 @@ document.querySelectorAll(".tool .field output").forEach(o => {
 const tnav = document.querySelector(".tool-nav"), calcMark = $("calc");
 if (tnav && calcMark) new IntersectionObserver(es => tnav.classList.toggle("mini", !es[0].isIntersecting && es[0].boundingClientRect.top < 0)).observe(calcMark);
 
-/* un simulador visible cada vez */
+/* carril lateral: los seis simuladores en fila; se cambia deslizando (trackpad, dedo o arrastrando con el ratón) */
 const links = [...document.querySelectorAll(".tool-nav a")], tools = [...document.querySelectorAll(".tool")];
+const track = $("tool-track");
 const IDS = tools.map(t => t.id);
 const H0 = location.hash.slice(1);
-function show(id, { scroll = false, from = "" } = {}) {
-  if (!IDS.includes(id)) id = IDS[0];
-  tools.forEach(t => t.hidden = t.id !== id);
-  links.forEach(a => { const on = a.getAttribute("href") === "#" + id; a.classList.toggle("on", on); a.setAttribute("aria-current", on ? "true" : "false"); });
+const RMt = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let curId = "";
+function mark(id, from) {
+  if (id === curId) return; curId = id;
+  links.forEach(a => { const on = a.getAttribute("href") === "#" + id; a.classList.toggle("on", on); a.setAttribute("aria-current", on ? "true" : "false"); if (on && tnav) { const r = a.getBoundingClientRect(), n = tnav.getBoundingClientRect(); if (r.left < n.left || r.right > n.right) tnav.scrollTo({ left: a.offsetLeft - n.width / 2 + r.width / 2, behavior: "smooth" }); } });
+  tools.forEach(t => t.setAttribute("aria-hidden", t.id === id ? "false" : "true"));
+  tools.forEach(t => t.inert = t.id !== id);
   if (location.hash !== "#" + id && (H0 || from)) history.replaceState(null, "", "#" + id);
   window.CAPTOOL = id;
+  fit();
   dispatchEvent(new CustomEvent("captool", { detail: { id, from } }));
+}
+/* el carril toma la altura del simulador visible */
+function fit() { const t = $(curId); if (t && track) track.style.height = t.offsetHeight + "px"; }
+if (window.ResizeObserver) new ResizeObserver(fit).observe(document.body);
+function show(id, { scroll = false, from = "" } = {}) {
+  if (!IDS.includes(id)) id = IDS[0];
+  const i = IDS.indexOf(id);
+  if (track) track.scrollTo({ left: i * track.clientWidth, behavior: from && !RMt ? "smooth" : "auto" });
+  mark(id, from);
   if (scroll && window.CAP && CAP.scrollTo) CAP.scrollTo("#calc", 0);
-  window.ScrollTrigger && ScrollTrigger.refresh();
+}
+if (track) {
+  let st = 0;
+  track.addEventListener("scroll", () => { cancelAnimationFrame(st); st = requestAnimationFrame(() => { const i = Math.round(track.scrollLeft / track.clientWidth); if (IDS[i]) mark(IDS[i], "swipe"); }); }, { passive: true });
+  // arrastrar con el ratón (en táctil y trackpad el deslizamiento es nativo)
+  let drag = null;
+  track.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest("input,button,a,select,summary,output,label,.num,table")) return;
+    drag = { x: e.clientX, l: track.scrollLeft, moved: 0 };
+  });
+  addEventListener("pointermove", e => {
+    if (!drag) return; const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx));
+    if (drag.moved > 6) { track.classList.add("dragging"); track.scrollLeft = drag.l - dx; }
+  });
+  addEventListener("pointerup", e => {
+    if (!drag) return; const d = drag; drag = null; if (d.moved <= 6) return;
+    const w = track.clientWidth, dx = e.clientX - d.x; let i = Math.round(d.l / w); if (Math.abs(dx) > w * .12) i += dx < 0 ? 1 : -1;
+    i = Math.max(0, Math.min(IDS.length - 1, i)); track.classList.remove("dragging"); show(IDS[i], { from: "swipe" });
+  });
+  // flechas del selector y del teclado
+  document.querySelectorAll(".tn-arr").forEach(b => b.addEventListener("click", () => { const i = Math.max(0, Math.min(IDS.length - 1, IDS.indexOf(curId) + +b.dataset.dir)); show(IDS[i], { from: "nav" }); }));
+  track.addEventListener("keydown", e => { if (e.target.closest("input")) return; if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const i = Math.max(0, Math.min(IDS.length - 1, IDS.indexOf(curId) + (e.key === "ArrowRight" ? 1 : -1))); show(IDS[i], { from: "nav" }); } });
+  addEventListener("resize", () => { track.scrollTo({ left: IDS.indexOf(curId) * track.clientWidth }); fit(); });
 }
 window.CAPshow = show;
 links.forEach(a => a.addEventListener("click", e => { e.preventDefault(); e.stopImmediatePropagation(); show(a.getAttribute("href").slice(1), { scroll: true, from: "nav" }); }, true));

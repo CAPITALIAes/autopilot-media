@@ -10,14 +10,9 @@ if(G&&ST)G.registerPlugin(ST);
 window.CAP=window.CAP||{};
 
 /* ---------- smooth scroll ---------- */
-let lenis=null;
-if(!RM&&window.Lenis){
-  lenis=new Lenis({lerp:.14,smoothWheel:true,wheelMultiplier:1});
-  if(G&&ST){lenis.on("scroll",ST.update);G.ticker.add(t=>lenis.raf(t*1000));G.ticker.lagSmoothing(0)}
-  else{const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)}
-}
-CAP.lenis=lenis;
-CAP.scrollTo=(target,off=-80)=>{if(lenis)lenis.scrollTo(target,{offset:off});else{const el=typeof target==="string"?$(target):target;if(el)el.scrollIntoView({behavior:RM?"auto":"smooth"})}};
+/* scroll nativo del navegador (corre en el hilo del compositor: no se traba aunque la página esté calculando) */
+const lenis=null;CAP.lenis=null;
+CAP.scrollTo=(target,off=-80)=>{const el=typeof target==="string"?$(target):target;if(!el)return;const y=typeof target==="number"?target:el.getBoundingClientRect().top+scrollY+off;scrollTo({top:Math.max(0,y),behavior:RM?"auto":"smooth"})};
 $$('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{const id=a.getAttribute("href");if(id.length>1&&$(id)){e.preventDefault();CAP.scrollTo(id);history.replaceState(null,"",id)}}));
 
 /* ---------- menu ---------- */
@@ -83,7 +78,6 @@ if(G&&ST&&!RM){
   const secs=$$("main > section, main > .art-layout, body > footer.foot").filter(el=>el.offsetHeight>120);
   const inn=el=>el&&el.querySelector(":scope > .wrap, :scope > .wrap-in, :scope > .lk-in, :scope > .sec-head");
   secs.forEach((el,i)=>{ if(i===0)return; el.classList.add("tr-sec");
-    const k=inn(el); if(k&&!el.querySelector(".stage,.route-pin,.infl-pin"))G.fromTo(k,{y:70},{y:0,ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"top 35%",scrub:.6}});
   });
 }
 

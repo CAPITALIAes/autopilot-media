@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calculadoras financieras gratis: interés compuesto, hipoteca, inflación | CAPITALIA</title>
-<meta name="description" content="Calculadoras gratuitas en español: interés compuesto, inflación, cuota de hipoteca, fondo de emergencia, presupuesto 50/30/20 y salida de deudas. Con explicación de cada resultado.">
+<title>Calculadoras financieras gratis: hipoteca, ahorro e inflación</title>
+<meta name="description" content="Calculadoras gratuitas en español: interés compuesto, inflación, cuota de hipoteca, fondo de emergencia, presupuesto 50/30/20 y salida de deudas. Con…">
 <link rel="canonical" href="https://capitaliaes.github.io/autopilot-media/herramientas.html">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#1F35C9">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="CAPITALIA">
-<meta property="og:title" content="Calculadoras financieras gratis: interés compuesto, hipoteca, inflación | CAPITALIA">
-<meta property="og:description" content="Calculadoras gratuitas en español: interés compuesto, inflación, cuota de hipoteca, fondo de emergencia, presupuesto 50/30/20 y salida de deudas. Con explicación de cada resultado.">
+<meta property="og:title" content="Calculadoras financieras gratis: hipoteca, ahorro e inflación">
+<meta property="og:description" content="Calculadoras gratuitas en español: interés compuesto, inflación, cuota de hipoteca, fondo de emergencia, presupuesto 50/30/20 y salida de deudas. Con…">
 <meta property="og:url" content="https://capitaliaes.github.io/autopilot-media/herramientas.html">
 <meta property="og:image" content="https://capitaliaes.github.io/autopilot-media/assets/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -54,7 +54,8 @@
 </div></div>
 </section>
 <div id="calc"></div>
-<nav class="tool-nav" aria-label="Calculadoras"><a href="#compuesto" style="--d:0s"><span class="tn-fl"><img src="assets/r/o-hourglass.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Interés compuesto</span></a><a href="#inflacion" style="--d:-0.9s"><span class="tn-fl"><img src="assets/r/o-notes.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Inflación</span></a><a href="#hipoteca" style="--d:-1.8s"><span class="tn-fl"><img src="assets/r/o-house.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Hipoteca</span></a><a href="#emergencia" style="--d:-2.7s"><span class="tn-fl"><img src="assets/r/o-piggy.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Fondo de emergencia</span></a><a href="#presupuesto" style="--d:-3.6s"><span class="tn-fl"><img src="assets/r/o-calc.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Presupuesto</span></a><a href="#deuda" style="--d:-4.5s"><span class="tn-fl"><img src="assets/r/o-card.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Deudas</span></a></nav>
+<nav class="tool-nav" aria-label="Calculadoras"><button class="tn-arr" type="button" data-dir="-1" aria-label="Simulador anterior">←</button><a href="#compuesto" style="--d:0s"><span class="tn-fl"><img src="assets/r/o-hourglass.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Interés compuesto</span></a><a href="#inflacion" style="--d:-0.9s"><span class="tn-fl"><img src="assets/r/o-notes.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Inflación</span></a><a href="#hipoteca" style="--d:-1.8s"><span class="tn-fl"><img src="assets/r/o-house.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Hipoteca</span></a><a href="#emergencia" style="--d:-2.7s"><span class="tn-fl"><img src="assets/r/o-piggy.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Fondo de emergencia</span></a><a href="#presupuesto" style="--d:-3.6s"><span class="tn-fl"><img src="assets/r/o-calc.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Presupuesto</span></a><a href="#deuda" style="--d:-4.5s"><span class="tn-fl"><img src="assets/r/o-card.webp" alt="" width="900" height="900" decoding="async" draggable="false"></span><span class="tn-t">Deudas</span></a><button class="tn-arr" type="button" data-dir="1" aria-label="Simulador siguiente">→</button></nav>
+<div class="tool-track" id="tool-track" tabindex="-1">
 
 <section class="tool band" id="compuesto"><div class="wrap tool-grid">
   <div class="tool-l"><p class="eyebrow">Calculadora 1</p><h2 class="d-l">Interés compuesto</h2><p class="lead muted" style="margin:18px 0 30px">Calcula cuánto puede crecer un ahorro con aportaciones periódicas y una rentabilidad anual supuesta.</p><div class="field"><label for="c-ini">Capital inicial <output id="c-ini-o"></output></label><input id="c-ini" type="range" min="0" max="100000" step="500" value="2000"></div><div class="field"><label for="c-mes">Aportación mensual <output id="c-mes-o"></output></label><input id="c-mes" type="range" min="0" max="2000" step="25" value="150"></div><div class="field"><label for="c-tasa">Rentabilidad anual supuesta <output id="c-tasa-o"></output></label><input id="c-tasa" type="range" min="0" max="12" step="0.5" value="5"></div><div class="field"><label for="c-anos">Años <output id="c-anos-o"></output></label><input id="c-anos" type="range" min="1" max="45" step="1" value="25"></div></div>
@@ -85,6 +86,8 @@
   <div class="tool-l"><p class="eyebrow">Calculadora 6</p><h2 class="d-l">Salir de deudas</h2><p class="lead muted" style="margin:18px 0 30px">Calcula cuántos meses tardarás en liquidar una deuda con una cuota fija y cuánto pagarás en intereses.</p><div class="field"><label for="d-cap">Deuda pendiente <output id="d-cap-o"></output></label><input id="d-cap" type="range" min="500" max="50000" step="250" value="5000"></div><div class="field"><label for="d-tae">Interés anual aproximado <output id="d-tae-o"></output></label><input id="d-tae" type="range" min="1" max="30" step="0.5" value="20"></div><div class="field"><label for="d-cuota">Cuota mensual <output id="d-cuota-o"></output></label><input id="d-cuota" type="range" min="25" max="2000" step="25" value="200"></div></div>
   <div class="tool-r"><div class="big-out"><span>Tiempo hasta liquidarla</span><b id="d-res"></b><div class="kv"><span>Intereses totales <b id="d-int"></b></span><span>Total pagado <b id="d-tot"></b></span></div></div><div class="chart chart3d" id="d-chart"><div class="fb"></div><canvas aria-hidden="true"></canvas></div><p class="note muted">Cálculo con interés mensual constante sobre el saldo pendiente. Si la cuota no cubre los intereses, la deuda nunca baja: es la trampa de las tarjetas revolving.</p></div>
 </div></section>
+</div>
+<p class="trk-hint" aria-hidden="true">Desliza hacia los lados para cambiar de simulador</p>
 </main>
 <footer class="foot on-dark">
   <div class="top">
@@ -100,7 +103,7 @@
 <script src="assets/nl-config.js"></script>
 <script src="vendor/gsap.min.js" defer></script>
 <script src="vendor/ScrollTrigger.min.js" defer></script>
-<script src="vendor/lenis.min.js" defer></script>
+
 <script src="assets/site.js" defer></script>
 <script src="assets/tools.js" defer></script><script src="assets/carousel.js" defer></script><script type="module" src="assets/tools3d.js"></script>
 </body>

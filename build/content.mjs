@@ -68,7 +68,7 @@ export const LESSONS = [
   ["fiscalidad","Traspasos en España",`<p>En España, los <strong>fondos de inversión</strong> permiten traspasar el dinero de un fondo a otro sin tributar en ese momento: solo se tributa cuando reembolsas. Este régimen no se aplica a los ETF cotizados en general. Consulta la normativa vigente de la Agencia Tributaria para tu caso.</p><div class="callout"><b>Antes de invertir</b><p>Ten tu fondo de emergencia, sin deudas caras, y piensa en plazos largos. Toda inversión conlleva riesgo, incluida la pérdida de capital. La CNMV publica fichas educativas sobre fondos en su web.</p></div>`]]},
 { slug:"hipoteca-fija-o-variable", cat:"Entender", art:"house", min:9,
   title:"Hipoteca fija, variable o mixta: cómo decidir con números",
-  seo:"Hipoteca fija o variable: diferencias, Euríbor y cómo calcular la cuota",
+  seo:"Hipoteca fija o variable: diferencias y cómo calcular la cuota",
   desc:"Cómo funcionan las hipotecas fija, variable y mixta en España, qué es el Euríbor, cómo se calcula la cuota y qué gastos revisar antes de firmar.",
   lead:"Probablemente la mayor deuda de tu vida. Entenderla bien vale miles de euros.",
   keys:["Fija: cuota estable. Variable: cuota ligada al Euríbor más un diferencial. Mixta: fija unos años y luego variable.","La cuota depende del capital, el plazo y el tipo de interés.","Compara la TAE y los productos vinculados, no solo el tipo."],
