@@ -32,8 +32,9 @@ if(sheet&&mb){
 if(FINE&&!RM){
   const c=document.createElement("div");c.className="cur";c.innerHTML="<i></i><b></b>";document.body.appendChild(c);
   let x=innerWidth/2,y=innerHeight/2,cx=x,cy=y;
-  addEventListener("pointermove",e=>{x=e.clientX;y=e.clientY},{passive:true});
-  const loop=()=>{cx+=(x-cx)*.2;cy+=(y-cy)*.2;c.style.transform=`translate(${cx}px,${cy}px)`;requestAnimationFrame(loop)};loop();
+  let run=false;
+  const loop=()=>{cx+=(x-cx)*.2;cy+=(y-cy)*.2;c.style.transform=`translate3d(${cx}px,${cy}px,0)`;if(Math.abs(x-cx)+Math.abs(y-cy)>.3)requestAnimationFrame(loop);else run=false};
+  addEventListener("pointermove",e=>{x=e.clientX;y=e.clientY;if(!run){run=true;requestAnimationFrame(loop)}},{passive:true});
   document.addEventListener("pointerover",e=>{c.classList.toggle("hov",!!e.target.closest("a,button,summary,input[type=range],label"))});
   /* magnetic */
   $$(".btn,.mag").forEach(b=>{b.addEventListener("pointermove",e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.18}px,${(e.clientY-r.top-r.height/2)*.25}px)`});b.addEventListener("pointerleave",()=>b.style.transform="")});
@@ -80,21 +81,20 @@ if(G&&ST&&!RM){
 /* ---------- transiciones entre secciones: cada bloque entra como una lámina que se despliega ---------- */
 if(G&&ST&&!RM){
   const secs=$$("main > section, main > .art-layout, main > .tool, body > footer.foot").filter(el=>el.offsetHeight>120);
-  secs.forEach((el,i)=>{
-    if(i===0)return;
-    el.classList.add("tr-sec");
-    G.fromTo(el,{clipPath:"inset(7% 4% 0% 4% round 56px)"},{clipPath:"inset(0% 0% 0% 0% round 0px)",ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"top 30%",scrub:.6}});
+  const inn=el=>el&&el.querySelector(":scope > .wrap, :scope > .wrap-in, :scope > .lk-in, :scope > .sec-head");
+  secs.forEach((el,i)=>{ if(i===0)return; el.classList.add("tr-sec");
+    const k=inn(el); if(k)G.from(k,{y:90,opacity:0,duration:1.2,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 82%",once:true}});
     const prev=secs[i-1];if(!prev||prev.querySelector(".stage,.route-pin,.infl-pin"))return;
-    const inner=prev.querySelector(":scope > .wrap, :scope > .wrap-in, :scope > .lk-in")||null;
-    if(inner)G.to(inner,{yPercent:-6,opacity:.35,scale:.97,ease:"none",scrollTrigger:{trigger:el,start:"top 85%",end:"top 10%",scrub:.6}});
+    const p=inn(prev); if(p)G.to(p,{yPercent:-7,opacity:.3,scale:.965,ease:"none",scrollTrigger:{trigger:el,start:"top 92%",end:"top 20%",scrub:true}});
   });
 }
 
 /* ---------- marquee (reacts to scroll velocity) ---------- */
 $$(".marq .tr").forEach(tr=>{
   tr.innerHTML+=tr.innerHTML;let x=0,v=0,last=scrollY;const dir=tr.dataset.dir==="r"?1:-1;
-  const step=()=>{const d=scrollY-last;last=scrollY;v+=(Math.abs(d)*.15-v)*.1;x+=dir*(.6+v);const w=tr.scrollWidth/2;if(x<-w)x+=w;if(x>0)x-=w;tr.style.transform=`translate3d(${x}px,0,0) skewX(${-dir*Math.min(v,8)}deg)`;requestAnimationFrame(step)};
-  if(!RM)requestAnimationFrame(step);
+  let w=tr.scrollWidth/2,vis=false,run=false;addEventListener("resize",()=>{w=tr.scrollWidth/2});
+  const step=()=>{const d=scrollY-last;last=scrollY;v+=(Math.abs(d)*.15-v)*.1;x+=dir*(.6+v);if(x<-w)x+=w;if(x>0)x-=w;tr.style.transform=`translate3d(${x}px,0,0) skewX(${-dir*Math.min(v,8)}deg)`;if(vis)requestAnimationFrame(step);else run=false};
+  if(!RM)new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis&&!run){run=true;last=scrollY;requestAnimationFrame(step)}}).observe(tr);
 });
 
 /* ---------- article progress + toc ---------- */
@@ -130,7 +130,6 @@ const arts=$$("canvas[data-art]");
 if(arts.length){
   const live=new Set();const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?live.add(e.target):live.delete(e.target)));
   arts.forEach((c,i)=>{art(c,c.dataset.art,+(c.dataset.seed||i+1));io.observe(c)});
-  if(!RM){let last=0;const loop=now=>{requestAnimationFrame(loop);if(now-last<50)return;last=now;live.forEach(c=>art(c,c.dataset.art,+(c.dataset.seed||1),now/1000))};requestAnimationFrame(loop)}
   let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>arts.forEach((c,i)=>art(c,c.dataset.art,+(c.dataset.seed||i+1))),150)});
 }
 

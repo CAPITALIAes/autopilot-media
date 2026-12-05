@@ -1,6 +1,5 @@
 /* CAPITALIA — kit 3D compartido: escenarios, modelos (Blender), gráficos 3D y selector */
 import * as THREE from "../vendor/three.module.min.js";
-import { GLTFLoader } from "../vendor/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "../vendor/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "../vendor/jsm/geometries/RoundedBoxGeometry.js";
 export { THREE };
@@ -25,19 +24,25 @@ export const MAT = {
   glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .04, metalness: 0, transparent: true, opacity: .16, clearcoat: 1, envMapIntensity: 2.5, side: THREE.DoubleSide, depthWrite: false }),
 };
 
-/* ---------- modelos de Blender ---------- */
+/* ---------- monedas: geometría ligera + mapas de relieve renderizados desde Blender ---------- */
+const TL = new THREE.TextureLoader();
+const tex = (f, srgb = false) => { const t = TL.load(BASE + "tex/" + f); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const COIN_COL = { bi: 0xe4e2dc, gold: 0xf3cc72, cu: 0xf0a585 };
+const coinMats = {};
+export function coinMat(kind) {
+  if (coinMats[kind]) return coinMats[kind];
+  const face = new THREE.MeshStandardMaterial({ color: COIN_COL[kind], metalness: 1, roughness: 1, roughnessMap: tex(kind + "_r.webp"), normalMap: tex(kind + "_n.webp"), normalScale: new THREE.Vector2(1.4, 1.4), envMapIntensity: 1.5 });
+  const side = new THREE.MeshStandardMaterial({ color: COIN_COL[kind], metalness: 1, roughness: .32, envMapIntensity: 1.5 });
+  return (coinMats[kind] = [side, face, face]);
+}
+const SERIES_COIN = { chrome: "bi", white: "bi", copper: "gold", coral: "cu", gold: "gold" };
+export const coinFor = mat => { const k = Object.keys(MAT).find(n => MAT[n] === mat); return coinMat(SERIES_COIN[k] || "bi"); };
 let modelsP = null;
 export function models() {
-  if (!modelsP) modelsP = new GLTFLoader().loadAsync(BASE + "models.glb").then(g => {
-    const out = {};
-    g.scene.children.forEach(o => {
-      o.position.set(0, 0, 0);
-      o.traverse(m => { if (m.isMesh) { const n = (m.material && m.material.name) || "chrome"; m.material = MAT[n] || MAT.chrome; } });
-      out[o.name] = o;
-    });
-    const lo = out.coin_lo; let geo = null; lo.traverse(m => { if (m.isMesh && !geo) geo = m.geometry; });
-    out.coinGeo = geo;
-    return out;
+  if (!modelsP) modelsP = Promise.resolve().then(() => {
+    const coinGeo = new THREE.CylinderGeometry(1, 1, .17, 72, 1);
+    ["bi", "gold", "cu"].forEach(coinMat);
+    return { coinGeo };
   });
   return modelsP;
 }
@@ -46,20 +51,21 @@ export const clone = (M, name) => M[name].clone(true);
 /* ---------- escenario ---------- */
 const stages = new Set();
 let pointer = { x: 0, y: 0 };
-addEventListener("pointermove", e => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; }, { passive: true });
-let t0 = performance.now(), last = t0;
+addEventListener("pointermove", e => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; stages.forEach(s => s.visible && s.wake(45)); }, { passive: true });
+let t0 = performance.now(), last = t0, running = false;
 function loop(now) {
-  requestAnimationFrame(loop);
   const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
-  stages.forEach(s => { if (s.visible) s.tick(t, dt); });
+  let any = false;
+  stages.forEach(s => { if (s.visible && s.dirty > 0) { s.dirty--; s.tick(t, dt); any = true; } });
+  if (any) requestAnimationFrame(loop); else running = false;
 }
-requestAnimationFrame(loop);
+function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } }
 
 export function stage(canvas, { fov = 32, pos = [0, 1.2, 9], target = [0, 0, 0], tilt = .25, exposure = 1.05, tint = true } = {}) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" }); }
   catch (e) { return null; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
   const scene = new THREE.Scene();
@@ -71,15 +77,16 @@ export function stage(canvas, { fov = 32, pos = [0, 1.2, 9], target = [0, 0, 0],
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(room, .03).texture; pm.dispose();
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-4, 9, 6); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: .5, far: 40 }); key.shadow.radius = 6; key.shadow.bias = -.0005; scene.add(key);
+  key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: .5, far: 40 }); key.shadow.radius = 6; key.shadow.bias = -.0005; scene.add(key);
   const rimL = new THREE.DirectionalLight(0xff8a66, 1.2); rimL.position.set(6, 3, -5); scene.add(rimL);
   scene.add(new THREE.HemisphereLight(0xdfe4ff, 0x1a1d45, .5));
   const cam = new THREE.PerspectiveCamera(fov, 1, .1, 200); cam.position.set(...pos); cam.lookAt(...target);
   const root = new THREE.Group(); scene.add(root);
   const fns = [];
   const s = {
-    THREE, renderer, scene, cam, root, canvas, visible: false, w: 1, h: 1, fns, composer: null, tiltAmt: tilt, tx: 0, ty: 0,
+    THREE, renderer, scene, cam, root, canvas, visible: false, w: 1, h: 1, fns, composer: null, tiltAmt: tilt, tx: 0, ty: 0, dirty: 2,
     on(fn) { fns.push(fn); return s; },
+    wake(n = 90) { s.dirty = Math.max(s.dirty, n); if (s.visible) kick(); },
     resize() { const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; if (w === s.w && h === s.h) return; s.w = w; s.h = h; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (s.composer) s.composer.setSize(w, h); },
     tick(t, dt) {
       s.resize();
@@ -89,7 +96,8 @@ export function stage(canvas, { fov = 32, pos = [0, 1.2, 9], target = [0, 0, 0],
       if (s.composer) s.composer.render(); else renderer.render(scene, cam);
     },
   };
-  new IntersectionObserver(es => { s.visible = es[0].isIntersecting; }, { rootMargin: "100px" }).observe(canvas);
+  new IntersectionObserver(es => { s.visible = es[0].isIntersecting; if (s.visible) s.wake(30); }, { rootMargin: "100px" }).observe(canvas);
+  addEventListener("resize", () => s.wake(5));
   stages.add(s);
   return s;
 }
@@ -122,8 +130,8 @@ export class Bars3D {
     floor.rotation.x = -Math.PI / 2; floor.position.y = -.005; floor.receiveShadow = true; this.g.add(floor);
     const plinth = new THREE.Mesh(new RoundedBoxGeometry(width + 1.2, .18, 2.4, 4, .08), MAT.ink); plinth.position.y = -.1; plinth.receiveShadow = true; this.g.add(plinth);
     this.ray = new THREE.Raycaster(); this.mouse = new THREE.Vector2(9, 9); this.hover = -1;
-    s.canvas.addEventListener("pointermove", e => { const r = s.canvas.getBoundingClientRect(); this.mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); });
-    s.canvas.addEventListener("pointerleave", () => this.mouse.set(9, 9));
+    s.canvas.addEventListener("pointermove", e => { const r = s.canvas.getBoundingClientRect(); this.mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); s.wake(20); });
+    s.canvas.addEventListener("pointerleave", () => { this.mouse.set(9, 9); s.wake(20); });
     s.on((t, dt) => this.frame(t, dt));
   }
   set(labels, series, { every = 1, fmt = short } = {}) {
@@ -138,7 +146,7 @@ export class Bars3D {
     });
     this.fmt = fmt;
     const lastC = this.cols[n - 1]; this.topLab.textContent = fmt(tot[n - 1]);
-    this.topCol = lastC;
+    this.topCol = lastC; this.s.wake(150);
   }
   build(n, series) {
     this.cols.forEach(c => { this.g.remove(c.grp); }); this.ov.clear(); this.tip = this.ov.add("tip3d", ""); this.tip.style.opacity = 0;
@@ -149,7 +157,7 @@ export class Bars3D {
       const grp = new THREE.Group(); grp.position.x = -this.width / 2 + gap * (i + .5); this.g.add(grp);
       const segs = series.map(se => {
         let m;
-        if (this.coins) { m = new THREE.InstancedMesh(this.M.coinGeo, se.mat, 70); m.count = 0; m.userData.r = w * .5; }
+        if (this.coins) { m = new THREE.InstancedMesh(this.M.coinGeo, coinFor(se.mat), 70); m.count = 0; m.userData.r = w * .5; }
         else { m = new THREE.Mesh(box, se.mat); m.scale.set(w, .0001, Math.min(this.depth, w)); }
         m.castShadow = true; m.receiveShadow = true;
         grp.add(m); return { m, h: 0 };
@@ -168,7 +176,7 @@ export class Bars3D {
         sg.h += (c.target[j] - sg.h) * k;
         if (this.coins) {
           const r = sg.m.userData.r, step = this.height / 64, n = Math.min(70, Math.round(sg.h / step));
-          for (let q = 0; q < n; q++) { D.position.set(Math.sin(q * 2.1 + c.i) * .015, y + q * step + step / 2, Math.cos(q * 1.7) * .015); D.rotation.set(0, q * .7, 0); D.scale.set(r, step / .17 * 1.02, r); D.updateMatrix(); sg.m.setMatrixAt(q, D.matrix); }
+          for (let q = 0; q < n; q++) { D.position.set(Math.sin(q * 2.1 + c.i) * .015, y + q * step + step / 2, Math.cos(q * 1.7) * .015); D.rotation.set(0, q * .7, 0); D.scale.set(r, step / .17 * .98, r); D.updateMatrix(); sg.m.setMatrixAt(q, D.matrix); }
           sg.m.count = n; sg.m.instanceMatrix.needsUpdate = true; y += n * step;
         } else { sg.m.position.y = y; sg.m.scale.y = Math.max(.0001, sg.h); y += sg.h; }
       });
@@ -191,9 +199,10 @@ export class Donut3D {
   constructor(s) {
     this.s = s; this.g = new THREE.Group(); this.g.rotation.x = -Math.PI / 2; s.root.add(this.g); this.ov = overlay(s); this.parts = []; this.labs = [];
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .45 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -.02; fl.receiveShadow = true; s.root.add(fl);
-    s.on((t) => { if (!RM) this.g.rotation.z = t * .12; this.parts.forEach((m, i) => { const d = m.userData; d.off += ((this.sel === i ? .35 : .08) - d.off) * .15; m.position.set(Math.cos(d.mid) * d.off, Math.sin(d.mid) * d.off, 0); this.ov.place(this.labs[i], m, [Math.cos(d.mid) * 2.05, Math.sin(d.mid) * 2.05, .6]); }); });
+    s.on((t) => { this.parts.forEach((m, i) => { const d = m.userData; d.off += ((this.sel === i ? .35 : .08) - d.off) * .15; m.position.set(Math.cos(d.mid) * d.off, Math.sin(d.mid) * d.off, 0); this.ov.place(this.labs[i], m, [Math.cos(d.mid) * 2.05, Math.sin(d.mid) * 2.05, .6]); }); });
   }
   set(parts) {
+    this.s.wake(60);
     this.parts.forEach(m => { this.g.remove(m); m.geometry.dispose(); }); this.ov.clear(); this.parts = []; this.labs = [];
     const tot = parts.reduce((a, p) => a + p.v, 0); let a = Math.PI / 2;
     parts.forEach((p, i) => {
@@ -205,7 +214,7 @@ export class Donut3D {
       a += da;
     });
   }
-  select(i) { this.sel = i; }
+  select(i) { this.sel = i; this.s.wake(60); }
 }
 
 /* ---------- bote de cristal que se llena de monedas ---------- */
@@ -217,7 +226,7 @@ export class Jar3D {
     const bottom = new THREE.Mesh(new THREE.CylinderGeometry(R, R, .1, 64), MAT.glass); bottom.position.y = .05; this.g.add(bottom);
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.04, R * 1.04, .22, 64), MAT.coral); lid.position.y = H + .25; this.g.add(lid);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.06, .035, 12, 96), MAT.coral); ring.rotation.x = Math.PI / 2; ring.position.y = H * .92; this.g.add(ring); this.ring = ring;
-    this.coins = new THREE.InstancedMesh(M.coinGeo, MAT.chrome, 260); this.coins.count = 0; this.coins.castShadow = true; this.g.add(this.coins);
+    this.coins = new THREE.InstancedMesh(M.coinGeo, coinMat("gold"), 260); this.coins.count = 0; this.coins.castShadow = true; this.g.add(this.coins);
     lid.castShadow = true; const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .45 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; this.g.add(fl);
     let sd = 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     this.slots = Array.from({ length: 260 }, (_, i) => ({ x: (rnd() - .5) * 1.7, z: (rnd() - .5) * 1.7, rx: (rnd() - .5) * .6, rz: (rnd() - .5) * .6, ry: rnd() * 6 }));
@@ -228,82 +237,9 @@ export class Jar3D {
       const n = Math.round(this.fill * 240), D = new THREE.Object3D();
       for (let i = 0; i < n; i++) { const sl = this.slots[i]; D.position.set(sl.x * .85, .12 + i * (H * .9 / 240), sl.z * .85); D.rotation.set(sl.rx, sl.ry, sl.rz); D.scale.setScalar(.42); D.updateMatrix(); this.coins.setMatrixAt(i, D.matrix); }
       this.coins.count = n; this.coins.instanceMatrix.needsUpdate = true;
-      if (!RM) this.g.rotation.y = t * .15;
       this.ov.place(this.lab, this.ring, [0, .25, 0]);
     });
   }
-  set(f) { this.target = clamp(f); }
+  set(f) { this.target = clamp(f); this.s.wake(150); }
 }
 
-/* ---------- objetos procedimentales ---------- */
-export function coinStackStairs(M, n = 7) {
-  const g = new THREE.Group();
-  for (let k = 0; k < n; k++) { const h = Math.round(2 + Math.pow(1.45, k) * 1.6); const im = new THREE.InstancedMesh(M.coinGeo, k === n - 1 ? MAT.copper : MAT.chrome, h); const D = new THREE.Object3D(); for (let q = 0; q < h; q++) { D.position.set((k - (n - 1) / 2) * .62, q * .095, Math.sin(q) * .01); D.rotation.set(0, q * .5, 0); D.scale.setScalar(.28); D.updateMatrix(); im.setMatrixAt(q, D.matrix); } g.add(im); }
-  return g;
-}
-export function miniPie() {
-  const g = new THREE.Group(); let a = Math.PI / 2;
-  [[.5, MAT.white], [.3, MAT.mist], [.2, MAT.coral]].forEach(([p, m], i) => { const sh = new THREE.Shape(), da = p * Math.PI * 2; sh.absarc(0, 0, 1, a, a + da, false); sh.absarc(0, 0, .42, a + da, a, true); const ms = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .3 + i * .12, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelSegments: 3, curveSegments: 40 }), m); const mid = a + da / 2; ms.position.set(Math.cos(mid) * .06, Math.sin(mid) * .06, 0); g.add(ms); a += da; });
-  g.rotation.x = -1.1; const w = new THREE.Group(); w.add(g); return w;
-}
-export function coinCluster(M, n = 9) {
-  const g = new THREE.Group(); const im = new THREE.InstancedMesh(M.coinGeo, MAT.chrome, n * n); const D = new THREE.Object3D(); let k = 0;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const d = Math.hypot(i - (n - 1) / 2, j - (n - 1) / 2); D.position.set((i - (n - 1) / 2) * .26, Math.cos(d * .7) * .25, (j - (n - 1) / 2) * .26); D.rotation.set(Math.sin(i + j) * .2, i * j, 0); D.scale.setScalar(.12); D.updateMatrix(); im.setMatrixAt(k++, D.matrix); if ((i * 7 + j * 3) % 11 === 0) im.setColorAt(k - 1, new THREE.Color(0xffb49f)); else im.setColorAt(k - 1, new THREE.Color(0xffffff)); }
-  g.add(im); return g;
-}
-/* objeto representativo por clave */
-export function thing(M, key) {
-  const fit = (o, size = 2.2) => { const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); const k = size / Math.max(sz.x, sz.y, sz.z); const w = new THREE.Group(); o.position.sub(c); w.add(o); w.scale.setScalar(k); return w; };
-  switch (key) {
-    case "house": return fit(clone(M, "house"));
-    case "safe": case "shield": return fit(clone(M, "safe"));
-    case "tag": case "wave": return fit(clone(M, "tag"));
-    case "chain": case "grid": return fit(clone(M, "chain"));
-    case "hook": case "eye": return fit(clone(M, "hook"));
-    case "pie": return fit(miniPie());
-    case "bars": case "stairs": return fit(coinStackStairs(M));
-    case "spiral": case "cluster": return fit(coinCluster(M));
-    default: { const c = clone(M, "coin_hi"); c.rotation.x = Math.PI / 2; return fit(c); }
-  }
-}
-
-/* ---------- selector 3D (carrusel) ---------- */
-export class Carousel3D {
-  constructor(s, M, items, onSelect) {
-    Object.assign(this, { s, M, items, onSelect });
-    this.ring = new THREE.Group(); s.root.add(this.ring); this.idx = 0; this.rot = 0; this.R = 3.6; this.ov = overlay(s);
-    const N = items.length;
-    this.nodes = items.map((it, i) => {
-      const n = new THREE.Group(); const a = i / N * Math.PI * 2; n.position.set(Math.sin(a) * this.R, 0, Math.cos(a) * this.R);
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(.95, 1.05, .28, 64), MAT.ink); ped.position.y = -1.35; n.add(ped);
-      const lip = new THREE.Mesh(new THREE.TorusGeometry(1, .025, 8, 96), MAT.coral); lip.rotation.x = Math.PI / 2; lip.position.y = -1.2; n.add(lip);
-      const obj = thing(M, it.key); obj.scale.multiplyScalar(.78); const spin = new THREE.Group(); spin.add(obj); n.add(spin);
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3, 2.2), new THREE.MeshBasicMaterial({ visible: false })); n.add(hit);
-      this.ring.add(n); return { n, spin, hit, a, lab: this.ov.add("car3d", it.label) };
-    });
-    // interacción
-    const ray = new THREE.Raycaster(), mv = new THREE.Vector2(); let down = null, dragged = 0;
-    const cv = s.canvas; cv.style.touchAction = "pan-y"; cv.style.cursor = "grab";
-    cv.addEventListener("pointerdown", e => { down = { x: e.clientX, r: this.rot }; dragged = 0; });
-    addEventListener("pointermove", e => { if (!down) return; const dx = e.clientX - down.x; dragged = Math.max(dragged, Math.abs(dx)); if (dragged > 6) this.rot = down.r + dx / s.w * 3.2; });
-    addEventListener("pointerup", e => {
-      if (!down) return; const wasDrag = dragged > 6; down = null;
-      if (wasDrag) { this.select(Math.round(-this.rot / (Math.PI * 2 / N)), true); return; }
-      const r = cv.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
-      mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mv, s.cam);
-      const h = ray.intersectObjects(this.nodes.map(x => x.hit)); if (h.length) this.select(this.nodes.findIndex(x => x.hit === h[0].object), true);
-    });
-    s.on((t, dt) => {
-      if (!down) { let tgt = -this.idx * (Math.PI * 2 / N); tgt += Math.PI * 2 * Math.round((this.rot - tgt) / (Math.PI * 2)); this.rot += (tgt - this.rot) * (RM ? 1 : 1 - Math.pow(.003, dt)); }
-      this.ring.rotation.y = this.rot;
-      this.nodes.forEach((x, i) => {
-        const wa = x.a + this.rot, front = (Math.cos(wa) + 1) / 2;
-        const on = i === this.idx;
-        x.spin.rotation.y += dt * (on ? .9 : .25); x.spin.position.y = on ? Math.sin(t * 1.6) * .12 + .1 : 0;
-        const sc = .7 + front * .45; x.n.scale.setScalar(sc); x.n.rotation.y = -this.rot;
-        this.ov.place(x.lab, x.n, [0, -1.55, 0]); x.lab.style.opacity = (front * front).toFixed(2); x.lab.classList.toggle("on", on);
-      });
-    });
-  }
-  select(i, user = false) { const N = this.items.length; i = ((i % N) + N) % N; const same = i === this.idx; this.idx = i; if (this.onSelect) this.onSelect(i, user, same); }
-}

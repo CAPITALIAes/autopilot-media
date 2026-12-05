@@ -95,12 +95,12 @@ const infl = $("#inflacion"), ifv = $("#if-v"), ify = $("#if-y"); let inflV = 1;
 function updInfl() { if (!infl) return; const p = progressOf(infl); const y = Math.round(p * 30); const v = 100 / Math.pow(1.03, y); inflV = v / 100; const c = $(".infl-img"); if (c) c.style.setProperty("--s", (.35 + .65 * Math.sqrt(inflV)).toFixed(3)); ifv.textContent = nf.format(v) + " €"; ify.textContent = y === 0 ? "Hoy" : `En ${y} año${y === 1 ? "" : "s"}`; }
 /* ---------- vistazo al pasar por las lecciones ---------- */
 const peek = $("#peek");
-if (peek && matchMedia("(hover:hover)").matches && window.CAP && CAP.art) {
-  let cur = null, px = 0, py = 0, x = 0, y = 0;
-  $$("#lessons a").forEach(a => { a.addEventListener("pointerenter", () => { cur = a; peek.classList.add("on"); }); a.addEventListener("pointerleave", () => { cur = null; peek.classList.remove("on"); }); });
-  addEventListener("pointermove", e => { px = e.clientX; py = e.clientY; }, { passive: true });
-  const loop = now => { requestAnimationFrame(loop); x += (px - x) * .15; y += (py - y) * .15; peek.style.transform = `translate(${x + 40}px,${y - 100}px) rotate(${(px - x) * .05}deg) scale(${cur ? 1 : .6})`; if (cur) CAP.art(peek, cur.dataset.art, +cur.dataset.seed, now / 1000); };
-  requestAnimationFrame(loop);
+if (peek && matchMedia("(hover:hover)").matches) {
+  let cur = null, px = 0, py = 0, x = 0, y = 0, run = false; const img = peek.querySelector("img");
+  const loop = () => { x += (px - x) * .15; y += (py - y) * .15; peek.style.transform = `translate(${x + 40}px,${y - 140}px) rotate(${(px - x) * .04}deg) scale(${cur ? 1 : .6})`; if (cur || Math.abs(px - x) > .5) requestAnimationFrame(loop); else run = false; };
+  const go = () => { if (!run) { run = true; requestAnimationFrame(loop); } };
+  $$("#lessons a").forEach(a => { a.addEventListener("pointerenter", () => { cur = a; img.src = "assets/r/" + a.dataset.obj + ".webp"; peek.classList.add("on"); go(); }); a.addEventListener("pointerleave", () => { cur = null; peek.classList.remove("on"); }); });
+  addEventListener("pointermove", e => { px = e.clientX; py = e.clientY; if (cur) go(); }, { passive: true });
 }
 
 /* ---------- carta con inclinación ---------- */

@@ -113,6 +113,7 @@ const carousel = (r, mode) => {
 };
 const write = (p, s) => { const f = join(OUT, p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s); };
 
+const OBJ = { pie: "o-calc", shield: "o-piggy", bars: "o-hourglass", stairs: "compuesto", wave: "o-notes", tag: "o-notes", grid: "o-card", house: "o-house", eye: "o-lock", spiral: "o-gold", coin: "o-coin", rings: "o-coin", keys: "o-keys" };
 /* ================= HOME ================= */
 function home() {
   const { r, html } = head({ path: "index.html", title: "CAPITALIA — Educación financiera clara y en español", desc: "Aprende a manejar tu dinero con criterio: presupuesto, ahorro, inflación, interés compuesto, hipotecas y cómo evitar estafas. Lecciones, calculadoras y newsletter semanal gratuitas.",
@@ -165,7 +166,7 @@ function home() {
   <div class="route-pin">
     <div class="route-head"><p class="eyebrow">La ruta</p><h2 class="d-l">Cinco pasos<br>hacia el <span class="serif">criterio</span></h2></div>
     <div class="route-track">
-      ${route.map(([cat, h, p, art, slug], i) => `<article class="rcard"><canvas data-art="${art}" data-seed="${i + 3}" aria-hidden="true"></canvas><div class="rc-t"><span class="tag">${i + 1} · ${cat}</span><h3 class="d-m">${h}</h3><p>${p}</p><a class="btn light" href="academia/${slug}.html">Leer la lección <span class="ar">→</span></a></div></article>`).join("")}
+      ${route.map(([cat, h, p, art, slug], i) => `<article class="rcard"><img class="rc-img" src="assets/r/${OBJ[art]}.webp" alt="" width="1000" height="1000" loading="lazy" decoding="async"><div class="rc-t"><span class="tag">${i + 1} · ${cat}</span><h3 class="d-m">${h}</h3><p>${p}</p><a class="btn light" href="academia/${slug}.html">Leer la lección <span class="ar">→</span></a></div></article>`).join("")}
     </div>
   </div>
 </section>
@@ -198,10 +199,10 @@ function home() {
   <div class="wrap">
     <div class="sec-head"><div><p class="eyebrow">Academia</p><h2 class="d-l" data-lines>Ocho lecciones<br>para empezar</h2></div><a class="btn ghost" href="academia.html">Ver la academia <span class="ar">→</span></a></div>
     <ol class="lessons" id="lessons">
-      ${LESSONS.map((l, i) => `<li><a href="academia/${l.slug}.html" data-art="${l.art}" data-seed="${i + 11}"><span class="ln">${String(i + 1).padStart(2, "0")}</span><span class="lt">${esc(l.title)}</span><span class="lc">${l.cat}</span><span class="lm">${l.min} min</span></a></li>`).join("")}
+      ${LESSONS.map((l, i) => `<li><a href="academia/${l.slug}.html" data-obj="${OBJ[l.art]}"><span class="ln">${String(i + 1).padStart(2, "0")}</span><span class="lt">${esc(l.title)}</span><span class="lc">${l.cat}</span><span class="lm">${l.min} min</span></a></li>`).join("")}
     </ol>
   </div>
-  <canvas class="peek" id="peek" aria-hidden="true"></canvas>
+  <div class="peek" id="peek" aria-hidden="true"><img alt="" width="1000" height="1000"></div>
 </section>
 
 <section class="band on-cobalt" id="herramientas">
@@ -246,7 +247,6 @@ function home() {
 
 /* ================= INTERIOR PAGES ================= */
 let OBJ_ROOT = "";
-const OBJ = { pie: "presupuesto", shield: "o-safe", bars: "compuesto", stairs: "compuesto", wave: "o-tag", tag: "o-tag", grid: "o-chain", house: "o-house", eye: "o-hook", spiral: "o-coin", coin: "o-coin", rings: "o-coin" };
 function phero(eyebrow, title, lead, art = "spiral", seed = 5, crumbs = "", obj = "") {
   return `<section class="phero${obj ? " has3d" : ""}" data-hero><canvas class="bg" data-art="${art}" data-seed="${seed}" aria-hidden="true"></canvas>${obj ? `<div class="p3d" aria-hidden="true"><img src="${OBJ_ROOT}assets/r/${OBJ[obj] || obj}.webp" alt="" width="900" height="900" decoding="async"></div>` : ""}<div class="wrap">${crumbs}<p class="eyebrow">${eyebrow}</p><h1 class="d-xl" data-lines data-delay="350">${title}</h1>${lead ? `<p class="lead rv" data-d=".4">${lead}</p>` : ""}</div></section>`;
 }
@@ -258,7 +258,7 @@ function academia() {
   write("academia.html", html + `<main id="main">${phero("Academia", "Aprende<br>a tu ritmo", "Ocho lecciones de diez minutos, ordenadas para que cada una se apoye en la anterior. Todas gratuitas, sin registro.", "spiral", 9, "", "stairs")}
 <section class="band"><div class="wrap">
   <div class="filters" role="group" aria-label="Filtrar por bloque">${cats.map((c, i) => `<button class="chip${i ? "" : " on"}" data-f="${c}" aria-pressed="${i ? "false" : "true"}">${c}</button>`).join("")}</div>
-  <div class="grid g3" id="lgrid">${LESSONS.map((l, i) => `<a class="tile rv" data-cat="${l.cat}" data-d="${(i % 3) * .08}" href="academia/${l.slug}.html"><div class="art"><canvas data-art="${l.art}" data-seed="${i + 11}" aria-hidden="true"></canvas></div><span class="tag">${l.cat} · ${l.min} min</span><h3>${esc(l.title)}</h3><p>${esc(l.desc)}</p><span class="go">Leer <b>→</b></span></a>`).join("")}</div>
+  <div class="grid g3" id="lgrid">${LESSONS.map((l, i) => `<a class="tile rv" data-cat="${l.cat}" data-d="${(i % 3) * .08}" href="academia/${l.slug}.html"><div class="art obj"><img src="assets/r/${OBJ[l.art]}.webp" alt="" width="1000" height="1000" loading="lazy" decoding="async"></div><span class="tag">${l.cat} · ${l.min} min</span><h3>${esc(l.title)}</h3><p>${esc(l.desc)}</p><span class="go">Leer <b>→</b></span></a>`).join("")}</div>
 </div></section></main>` + foot(r, `<script>addEventListener("DOMContentLoaded",()=>{const b=[...document.querySelectorAll(".chip")],t=[...document.querySelectorAll("#lgrid .tile")];b.forEach(x=>x.addEventListener("click",()=>{b.forEach(y=>{y.classList.toggle("on",y===x);y.setAttribute("aria-pressed",y===x)});t.forEach(c=>c.hidden=!(x.dataset.f==="Todas"||c.dataset.cat===x.dataset.f));window.ScrollTrigger&&ScrollTrigger.refresh()}))})</script>`));
 
   LESSONS.forEach((l, i) => {
@@ -361,7 +361,7 @@ function newsletter() {
 function sobre() {
   const { r, html } = head({ path: "sobre.html", title: "Sobre CAPITALIA — Educación financiera independiente", desc: "Qué es CAPITALIA, cómo trabajamos y nuestros principios: claridad, fuentes oficiales, independencia y cero promesas de rentabilidad." });
   const P = [["Claridad", "Si no se entiende a la primera, lo reescribimos. Sin jerga y con ejemplos con números."], ["Fuentes oficiales", "Cifras del INE, Banco de España, CNMV y Agencia Tributaria. Si una cifra no se puede comprobar, no se publica."], ["Independencia", "No vendemos productos financieros ni cobramos por recomendarlos."], ["Cero promesas", "Nadie sabe qué hará el mercado mañana. Enseñamos criterio, no atajos."]];
-  write("sobre.html", html + `<main id="main">${phero("Sobre CAPITALIA", "Criterio,<br>no <span class='serif'>atajos</span>", "CAPITALIA es un proyecto de educación financiera en español para personas que quieren entender su dinero y decidir por sí mismas.", "spiral", 61, "", "coin")}
+  write("sobre.html", html + `<main id="main">${phero("Sobre CAPITALIA", "Criterio,<br>no <span class='serif'>atajos</span>", "CAPITALIA es un proyecto de educación financiera en español para personas que quieren entender su dinero y decidir por sí mismas.", "spiral", 61, "", "o-gold")}
 <section class="band"><div class="wrap"><p class="mani" id="mani">Creemos que entender el dinero no debería depender de tener un amigo banquero. Por eso explicamos las finanzas personales con la misma calma con la que se explica una receta: ingredientes, pasos y errores habituales.</p></div></section>
 <section class="band on-dark"><div class="wrap"><p class="eyebrow">Principios</p><h2 class="d-l" style="margin-bottom:50px">Cómo trabajamos</h2><div class="grid g4">${P.map(([h, p], i) => `<div class="princ rv" data-d="${i * .08}"><span class="pn-n">${i + 1}</span><h3 class="d-s">${h}</h3><p class="muted">${p}</p></div>`).join("")}</div></div></section>
 <section class="band"><div class="wrap two-col"><div><p class="eyebrow">Síguenos</p><h2 class="d-l">Píldoras cada semana</h2></div><div class="soc-big"><a href="${SOC.ig}" rel="me noopener">Instagram <span>@capitalia.es →</span></a><a href="${SOC.tt}" rel="me noopener">TikTok <span>@capitalia02 →</span></a><a href="${SOC.yt}" rel="me noopener">YouTube <span>CAPITALIA →</span></a></div></div></section>

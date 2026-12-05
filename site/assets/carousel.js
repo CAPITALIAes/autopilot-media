@@ -14,7 +14,7 @@ document.querySelectorAll("[data-cr]").forEach(cr => {
     items.forEach((x, i) => { x.classList.toggle("on", i === idx); x.setAttribute("aria-current", i === idx ? "true" : "false"); x.tabIndex = i === idx ? 0 : -1; });
   }
   function select(i, user) {
-    idx = ((i % N) + N) % N; info();
+    idx = ((i % N) + N) % N; info(); kick();
     if (user && mode === "tools" && window.CAPshow) CAPshow(items[idx].dataset.id, { from: "car" });
   }
   function layout() {
@@ -25,23 +25,23 @@ document.querySelectorAll("[data-cr]").forEach(cr => {
       const s = .42 + depth * .58;
       el.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), -50%, 0) scale(${s.toFixed(3)})`;
       el.style.zIndex = String(Math.round(depth * 100));
-      el.style.opacity = (.25 + depth * .75).toFixed(2);
-      el.style.filter = depth < .9 ? `blur(${((1 - depth) * 3).toFixed(1)}px) saturate(${(.5 + depth * .5).toFixed(2)})` : "none";
-      el.style.setProperty("--tilt", (Math.sin(a) * -18).toFixed(1) + "deg");
+      el.style.opacity = (.2 + depth * .8).toFixed(2);
     });
   }
-  let last = performance.now();
+  let last = performance.now(), running = false, lastPos = NaN;
   function loop(now) {
-    requestAnimationFrame(loop);
     const dt = Math.min(.05, (now - last) / 1000); last = now;
+    let settled = false;
     if (!drag) {
-      let target = idx; let d = target - pos; d -= Math.round(d / N) * N;
-      pos += d * (RM ? 1 : 1 - Math.pow(.002, dt));
+      let d = idx - pos; d -= Math.round(d / N) * N;
+      if (Math.abs(d) < .0005) { pos += d; settled = true; } else pos += d * (RM ? 1 : 1 - Math.pow(.002, dt));
     }
-    layout();
+    if (pos !== lastPos) { layout(); lastPos = pos; }
+    if (settled) running = false; else requestAnimationFrame(loop);
   }
+  function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } }
   /* interacción */
-  stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, p: pos }; moved = 0; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, p: pos }; moved = 0; stage.setPointerCapture(e.pointerId); kick(); });
   stage.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx)); pos = drag.p - dx / (stage.clientWidth * .45) * 1; });
   stage.addEventListener("pointerup", e => { if (!drag) return; drag = null; if (moved > 6) { select(Math.round(pos), true); } });
   stage.addEventListener("pointercancel", () => { drag = null; select(Math.round(pos), false); });
@@ -57,6 +57,6 @@ document.querySelectorAll("[data-cr]").forEach(cr => {
     addEventListener("captool", e => { if (e.detail.from === "car") return; const i = items.findIndex(x => x.dataset.id === e.detail.id); if (i >= 0 && i !== idx) select(i, false); });
     const i0 = items.findIndex(x => x.dataset.id === window.CAPTOOL); if (i0 > 0) { idx = i0; pos = i0; }
   }
-  info(); layout(); requestAnimationFrame(loop);
+  info(); layout(); addEventListener("resize", () => { lastPos = NaN; kick(); });
 });
 })();
