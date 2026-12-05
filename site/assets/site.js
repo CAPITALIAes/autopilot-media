@@ -17,7 +17,7 @@ if(!RM&&window.Lenis){
   else{const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)}
 }
 CAP.lenis=lenis;
-CAP.scrollTo=(target)=>{if(lenis)lenis.scrollTo(target,{offset:-80});else{const el=typeof target==="string"?$(target):target;if(el)el.scrollIntoView({behavior:RM?"auto":"smooth"})}};
+CAP.scrollTo=(target,off=-80)=>{if(lenis)lenis.scrollTo(target,{offset:off});else{const el=typeof target==="string"?$(target):target;if(el)el.scrollIntoView({behavior:RM?"auto":"smooth"})}};
 $$('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{const id=a.getAttribute("href");if(id.length>1&&$(id)){e.preventDefault();CAP.scrollTo(id);history.replaceState(null,"",id)}}));
 
 /* ---------- menu ---------- */
@@ -61,11 +61,10 @@ $$("[data-lines]").forEach(el=>{
 /* ---------- reveals ---------- */
 if(G&&ST&&!RM){
   $$("[data-lines]").forEach(el=>{
-    const ls=$$(".line>span",el);
-    const tw=G.to(ls,{yPercent:0,y:0,duration:1.2,ease:"expo.out",stagger:.09,paused:true});
-    G.set(ls,{yPercent:105});
-    if(el.closest("[data-hero]"))setTimeout(()=>tw.play(),el.dataset.delay?+el.dataset.delay:500);
-    else ST.create({trigger:el,start:"top 88%",once:true,onEnter:()=>tw.play()});
+    $$(".line>span",el).forEach((s,i)=>s.style.transitionDelay=(i*.09)+"s");
+    const play=()=>el.classList.add("in");
+    if(el.closest("[data-hero]"))setTimeout(play,el.dataset.delay?+el.dataset.delay:300);
+    else ST.create({trigger:el,start:"top 92%",once:true,onEnter:play});
   });
   $$(".rv").forEach(el=>G.to(el,{opacity:1,y:0,duration:1.2,ease:"expo.out",delay:+(el.dataset.d||0),scrollTrigger:{trigger:el,start:"top 90%",once:true}}));
   $$("[data-par]").forEach(el=>G.to(el,{yPercent:+el.dataset.par,ease:"none",scrollTrigger:{trigger:el.parentElement,start:"top bottom",end:"bottom top",scrub:true}}));
@@ -74,18 +73,17 @@ if(G&&ST&&!RM){
   /* counters */
   $$("[data-count]").forEach(el=>{const end=+el.dataset.count,dec=+(el.dataset.dec||0),o={v:0};ST.create({trigger:el,start:"top 90%",once:true,onEnter:()=>G.to(o,{v:end,duration:2.2,ease:"power3.out",onUpdate:()=>el.textContent=o.v.toLocaleString("es-ES",{minimumFractionDigits:dec,maximumFractionDigits:dec})})})});
 }else{
+  $$("[data-lines]").forEach(el=>el.classList.add("in"));
   $$(".rv").forEach(el=>{el.style.opacity=1;el.style.transform="none"});
   $$("[data-count]").forEach(el=>el.textContent=(+el.dataset.count).toLocaleString("es-ES"));
 }
 
 /* ---------- transiciones entre secciones: cada bloque entra como una lámina que se despliega ---------- */
 if(G&&ST&&!RM){
-  const secs=$$("main > section, main > .art-layout, main > .tool, body > footer.foot").filter(el=>el.offsetHeight>120);
+  const secs=$$("main > section, main > .art-layout, body > footer.foot").filter(el=>el.offsetHeight>120);
   const inn=el=>el&&el.querySelector(":scope > .wrap, :scope > .wrap-in, :scope > .lk-in, :scope > .sec-head");
   secs.forEach((el,i)=>{ if(i===0)return; el.classList.add("tr-sec");
-    const k=inn(el); if(k)G.from(k,{y:90,opacity:0,duration:1.2,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 82%",once:true}});
-    const prev=secs[i-1];if(!prev||prev.querySelector(".stage,.route-pin,.infl-pin"))return;
-    const p=inn(prev); if(p)G.to(p,{yPercent:-7,opacity:.3,scale:.965,ease:"none",scrollTrigger:{trigger:el,start:"top 92%",end:"top 20%",scrub:true}});
+    const k=inn(el); if(k&&!el.querySelector(".stage,.route-pin,.infl-pin"))G.fromTo(k,{y:70},{y:0,ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"top 35%",scrub:.6}});
   });
 }
 
@@ -159,3 +157,7 @@ $$("[data-year]").forEach(e=>e.textContent=new Date().getFullYear());
 $$("input[type=range]").forEach(r=>{const p=()=>r.style.setProperty("--p",((r.value-r.min)/(r.max-r.min)*100)+"%");r.addEventListener("input",p);p()});
 if(ST)addEventListener("load",()=>ST.refresh());
 })();
+
+/* ---------- menú: se oculta al bajar y vuelve al subir (no pisa el contenido) ---------- */
+(()=>{const nav=document.querySelector(".nav");if(!nav||document.querySelector(".tool-nav"))return;let ly=scrollY,hid=false;
+  addEventListener("scroll",()=>{const y=scrollY,d=y-ly;if(Math.abs(d)<6)return;const h=d>0&&y>160;if(h!==hid){hid=h;nav.classList.toggle("nav-hide",h)}ly=y},{passive:true});})();

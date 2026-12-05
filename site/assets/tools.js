@@ -106,13 +106,13 @@ function show(id, { scroll = false, from = "" } = {}) {
   if (location.hash !== "#" + id && (H0 || from)) history.replaceState(null, "", "#" + id);
   window.CAPTOOL = id;
   dispatchEvent(new CustomEvent("captool", { detail: { id, from } }));
-  if (scroll && window.CAP && CAP.scrollTo) CAP.scrollTo("#calc");
+  if (scroll && window.CAP && CAP.scrollTo) CAP.scrollTo("#calc", 0);
   window.ScrollTrigger && ScrollTrigger.refresh();
 }
 window.CAPshow = show;
 links.forEach(a => a.addEventListener("click", e => { e.preventDefault(); e.stopImmediatePropagation(); show(a.getAttribute("href").slice(1), { scroll: true, from: "nav" }); }, true));
-document.querySelectorAll('a[href="#calc"]').forEach(a => a.addEventListener("click", e => { e.preventDefault(); e.stopImmediatePropagation(); CAP.scrollTo && CAP.scrollTo("#calc"); }, true));
+document.querySelectorAll('a[href="#calc"]').forEach(a => a.addEventListener("click", e => { e.preventDefault(); e.stopImmediatePropagation(); CAP.scrollTo && CAP.scrollTo("#calc", 0); }, true));
 addEventListener("hashchange", () => show(location.hash.slice(1), { scroll: true }));
 show(H0, { scroll: false });
-if (IDS.includes(H0)) setTimeout(() => CAP.scrollTo && CAP.scrollTo("#calc"), 700);
+if (IDS.includes(H0)) setTimeout(() => CAP.scrollTo && CAP.scrollTo("#calc", 0), 700);
 })();
